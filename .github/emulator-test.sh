@@ -3,6 +3,9 @@
 mkdir -p shots
 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_ime_with_hard_keyboard 1
+sleep 25 # let the fresh emulator finish starting up
 adb logcat -c
 adb shell am instrument -w com.nodedev.browser.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
 adb pull /sdcard/Android/data/com.nodedev.browser/files/shots/. shots/ || true

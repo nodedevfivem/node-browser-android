@@ -102,6 +102,8 @@ fun BrowserApp(activity: MainActivity) {
         }
 
         Box(Modifier.fillMaxSize().background(if (full) Color.Black else t.bar)) {
+            // The status bar takes the page colour, so only the bottom bar stands out.
+            if (!full) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(t.main))
             Column(if (full) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Box(Modifier.weight(1f).fillMaxWidth().background(t.main)) {
                     EngineView(tab)
