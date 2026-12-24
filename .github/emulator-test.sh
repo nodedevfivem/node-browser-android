@@ -1,21 +1,40 @@
 #!/usr/bin/env bash
 # Runs inside the emulator step. Pictures land in shots/.
 mkdir -p shots
-adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell settings put global hide_error_dialogs 1
-adb shell settings put secure show_ime_with_hard_keyboard 1
+A="timeout 60 adb"
+P=com.nodedev.browser
+$A shell settings put global hide_error_dialogs 1
+$A shell settings put secure show_ime_with_hard_keyboard 1
 sleep 25 # let the fresh emulator finish starting up
-adb logcat -c
-timeout 480 adb shell am instrument -w com.nodedev.browser.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
-# Full close and reopen: the intro plays, then the last page comes back
-adb shell am force-stop com.nodedev.browser
-timeout 60 adb shell am start -W -n com.nodedev.browser/.MainActivity
-sleep 3; adb exec-out screencap -p > shots/90-reopen-intro.png
-sleep 14; adb exec-out screencap -p > shots/91-reopen-after.png
-adb pull /sdcard/Android/data/com.nodedev.browser/files/shots/. shots/ || true
-adb logcat -d | grep -E "AndroidRuntime|FATAL|NodeBrowser|Gecko.*(Error|crash)" | tail -200 > shots/log.txt
+$A logcat -c
+adb logcat -v time > full.txt 2>/dev/null & LOG=$!
+
+# 1. The real, optimized release build: does it open, load a page and come back after a full close?
+timeout 200 adb install -r app/build/outputs/apk/release/app-x86_64-release.apk
+$A shell am start -W -n $P/.MainActivity | tee shots/startup.txt
+sleep 3; $A exec-out screencap -p > shots/80-release-intro.png
+sleep 9; $A exec-out screencap -p > shots/81-release-start.png
+$A shell am start -W -a android.intent.action.VIEW -d https://example.com $P
+sleep 14; $A exec-out screencap -p > shots/82-release-page.png
+$A shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | tee -a shots/startup.txt
+$A shell input keyevent HOME; sleep 4
+$A shell am force-stop $P
+$A shell am start -W -n $P/.MainActivity | tee -a shots/startup.txt
+sleep 15; $A exec-out screencap -p > shots/83-release-reopened.png
+$A shell pidof $P || echo "::error::The release build is not running after reopening"
+$A uninstall $P
+
+# 2. The full walk through the app
+timeout 200 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
+timeout 100 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+( while sleep 12; do timeout 20 adb pull /sdcard/Android/data/$P/files/shots/. shots/ >/dev/null 2>&1; done ) & PULL=$!
+timeout 420 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+kill $PULL
+$A pull /sdcard/Android/data/$P/files/shots/. shots/ || echo "::error::The emulator stopped answering"
+kill $LOG
+grep -E "AndroidRuntime|FATAL|NodeBrowser|ANR in|lowmemorykiller|Killing.*$P|F DEBUG|signal " full.txt | cut -c1-300 | tail -250 > shots/log.txt
 if ! grep -q "^OK (" shots/result.txt; then
-  grep -E "Error|Exception|FAIL|at com.nodedev|Process crashed" shots/result.txt | head -20 | cut -c1-600 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+  grep -E "Error|Exception|FAIL|Process crashed" shots/result.txt | head -6 | cut -c1-3000 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+  grep "STEP" full.txt | tail -1 | while IFS= read -r l; do echo "::error::Last step: $l"; done
   exit 1
 fi

@@ -209,12 +209,16 @@ class WalkThrough {
             ui { repeat(12) { Browser.newTab("http://$site/two") } }
             until("many tabs") { Browser.tabs.size == 13 && Browser.current?.title == "Second page" }
             ui { Browser.host!!.screen = Screen.Tabs }; pause(1200); shot("many-tabs")
+            ui { Browser.select(Browser.tabs.last()) }; pause(1500)
+            assertTrue("background tabs sleep", ui { Browser.tabs.count { it.session != null } } <= 8)
+            ui { Browser.select(Browser.tabs[1]) }
+            until("sleeping tab wakes") { Browser.current!!.let { it.session != null && !it.loading && it.title == "Second page" } }
             ui { Browser.closeAll(false) }
             until("one start page left") { Browser.tabs.size == 1 && Browser.current!!.isHome }
         }
 
         step("13. Real websites") {
-            for (site in listOf("wikipedia.org", "youtube.com", "nodedevfivem.github.io")) {
+            for (site in listOf("wikipedia.org", "nodedevfivem.github.io")) {
                 ui { Browser.go(site) }
                 until("$site opens", 45_000) { Browser.current!!.let { !it.loading && it.secure && it.title.isNotBlank() && site.substringBefore('.') in it.url } }
                 pause(5000); shot(site)

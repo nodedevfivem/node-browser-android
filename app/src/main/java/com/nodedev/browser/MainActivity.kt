@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() { super.onStart(); Browser.host = this; Browser.onAppVisible(true); checkDefault() }
     override fun onStop() { super.onStop(); showIntro = false; Browser.onAppVisible(false) }
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_BACKGROUND) Browser.freeMemory() }
     override fun onDestroy() {
         super.onDestroy()
         if (Browser.host === this) Browser.host = null

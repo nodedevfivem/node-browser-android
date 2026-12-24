@@ -1,5 +1,6 @@
 package com.nodedev.browser
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -7,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.AtomicFile
 import android.util.Base64
 import android.util.Log
@@ -52,6 +54,8 @@ class Tab(val id: Long, val isPrivate: Boolean, url: String, title: String = "")
     var parentId: Long = 0
     var httpFallback: String? = null
     var lastCrash = 0L
+    var lastUsed = 0L
+    var playing = false
 
     val isHome get() = url == Address.HOME
     val label get() = if (isHome) "Start page" else title.ifBlank { Address.host(url) }
@@ -135,8 +139,37 @@ object Browser {
         current = tab
         if (!tab.isHome && tab.session == null) openSession(tab)
         tab.session?.setActive(true)
+        tab.lastUsed = SystemClock.elapsedRealtime()
         host?.onTabChanged(tab)
+        rest(awakeLimit)
         saveSoon()
+    }
+
+    /** How many pages stay loaded at once. The rest sleep, and wake up where you left them. */
+    private val awakeLimit by lazy {
+        val info = ActivityManager.MemoryInfo()
+        app.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
+        when { info.totalMem < 3_500_000_000 -> 3; info.totalMem < 7_000_000_000 -> 5; else -> 8 }
+    }
+
+    private fun rest(keep: Int) {
+        val awake = tabs.filter { it.session != null }
+        var extra = awake.size - keep
+        if (extra <= 0) return
+        for (t in awake.sortedBy { it.lastUsed }) {
+            if (extra <= 0) break
+            // Never the page in front, one that is playing, still loading, or waiting for an answer.
+            if (t === current || t.playing || t.loading || t.liveState == null || prompts.any { it.tab === t }) continue
+            endSession(t)
+            extra--
+        }
+    }
+
+    /** Android is short on memory. */
+    fun freeMemory() {
+        if (runtime == null) return
+        rest(1)
+        tabs.forEach { if (it !== current) it.thumb = null }
     }
 
     fun close(tab: Tab) {
@@ -260,6 +293,7 @@ object Browser {
     private fun endSession(tab: Tab) {
         val s = tab.session
         tab.session = null
+        tab.playing = false
         tab.loading = false; tab.canBack = false; tab.canForward = false; tab.secure = false; tab.progress = 0
         if (tab.fullScreen) { tab.fullScreen = false; host?.setFullScreen(false) }
         // Closed a moment later, after the view has let go of it.
@@ -378,6 +412,11 @@ object Browser {
     }
 
     private class Media(val tab: Tab) : MediaSession.Delegate {
+        override fun onPlay(session: GeckoSession, mediaSession: MediaSession) { tab.playing = true }
+        override fun onPause(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false }
+        override fun onStop(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false }
+        override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false }
+
         override fun onFullscreen(session: GeckoSession, mediaSession: MediaSession, enabled: Boolean, meta: MediaSession.ElementMetadata?) {
             if (tab !== current) return
             host?.requestedOrientation = when {
@@ -443,7 +482,7 @@ object Browser {
     private val file by lazy { AtomicFile(File(app.filesDir, "tabs.json")) }
     private val saver = Runnable { saveNow() }
 
-    fun saveSoon() { main.removeCallbacks(saver); main.postDelayed(saver, 1500) }
+    fun saveSoon() { main.removeCallbacks(saver); main.postDelayed(saver, 3000) }
 
     fun saveNow() {
         main.removeCallbacks(saver)

@@ -70,9 +70,14 @@ fun takeThumb() {
     runCatching {
         view.capturePixels().accept({ bmp ->
             if (bmp != null && bmp.width > 0) runCatching {
-                val w = 420
-                val h = (bmp.height.toLong() * w / bmp.width).toInt().coerceIn(1, 900)
-                tab.thumb = android.graphics.Bitmap.createScaledBitmap(bmp, w, h, true)
+                // Small and in a light format: about 0.3 MB instead of 10 MB for a full picture.
+                val w = 320
+                val h = (bmp.height.toLong() * w / bmp.width).toInt().coerceIn(1, 480)
+                val small = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.RGB_565)
+                val scaled = bmp.height.toFloat() * w / bmp.width
+                android.graphics.Canvas(small).drawBitmap(bmp, null, android.graphics.RectF(0f, 0f, w.toFloat(), scaled), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+                bmp.recycle()
+                tab.thumb = small
             }
         }, { })
     }

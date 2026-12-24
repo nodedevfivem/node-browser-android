@@ -46,7 +46,9 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
         }
     }
@@ -62,6 +64,7 @@ android {
     }
 
     packaging {
+        resources { excludes += ['META-INF/*.version', 'META-INF/{AL2.0,LGPL2.1}', 'kotlin/**', 'DebugProbesKt.bin'] }
         jniLibs { useLegacyPackaging = true } // compressed engine: much smaller download
     }
 
