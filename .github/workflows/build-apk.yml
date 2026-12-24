@@ -39,7 +39,7 @@ jobs:
         run: |
           set -o pipefail
           gradle :app:testReleaseUnitTest --no-daemon --continue 2>&1 | tee build.log || {
-            grep -E "^e: |error:|What went wrong|^> |Could not|FAILED|AssertionError|ComparisonFailure" build.log | head -45 | cut -c1-900 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+            bash .github/show-errors.sh build.log
             exit 1
           }
 
@@ -68,7 +68,9 @@ jobs:
       - name: Build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon 2>&1 | tee build2.log || { bash .github/show-errors.sh build2.log; exit 1; }
 
       - name: Enable KVM
         run: |
