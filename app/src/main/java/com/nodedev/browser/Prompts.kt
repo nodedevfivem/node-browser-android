@@ -31,14 +31,14 @@ class PagePrompts(private val tab: Tab) : PromptDelegate {
 
     override fun onAlertPrompt(session: GeckoSession, prompt: PromptDelegate.AlertPrompt): GeckoResult<PromptResponse>? {
         val r = GeckoResult<PromptResponse>()
-        show(PagePrompt.Message(tab, prompt.title?.ifBlank { null } ?: site, prompt.message.orEmpty(), "OK", null, { r.complete(prompt.dismiss()) }, { r.complete(prompt.dismiss()) }))
+        show(PagePrompt.Message(tab, "$site says", prompt.message.orEmpty(), "OK", null, { r.complete(prompt.dismiss()) }, { r.complete(prompt.dismiss()) }))
         return r
     }
 
     override fun onButtonPrompt(session: GeckoSession, prompt: PromptDelegate.ButtonPrompt): GeckoResult<PromptResponse>? {
         val r = GeckoResult<PromptResponse>()
         show(PagePrompt.Message(
-            tab, prompt.title?.ifBlank { null } ?: site, prompt.message.orEmpty(), "OK", "Cancel",
+            tab, "$site says", prompt.message.orEmpty(), "OK", "Cancel",
             { r.complete(prompt.confirm(PromptDelegate.ButtonPrompt.Type.POSITIVE)) },
             { r.complete(prompt.confirm(PromptDelegate.ButtonPrompt.Type.NEGATIVE)) },
         ))
@@ -47,7 +47,7 @@ class PagePrompts(private val tab: Tab) : PromptDelegate {
 
     override fun onTextPrompt(session: GeckoSession, prompt: PromptDelegate.TextPrompt): GeckoResult<PromptResponse>? {
         val r = GeckoResult<PromptResponse>()
-        show(PagePrompt.Text(tab, prompt.title?.ifBlank { null } ?: site, prompt.message.orEmpty(), prompt.defaultValue.orEmpty(), { r.complete(prompt.confirm(it)) }, { r.complete(prompt.dismiss()) }))
+        show(PagePrompt.Text(tab, "$site says", prompt.message.orEmpty(), prompt.defaultValue.orEmpty(), { r.complete(prompt.confirm(it)) }, { r.complete(prompt.dismiss()) }))
         return r
     }
 

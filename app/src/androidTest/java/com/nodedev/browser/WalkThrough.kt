@@ -2,7 +2,6 @@ package com.nodedev.browser
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -45,6 +44,14 @@ class WalkThrough {
         val end = System.currentTimeMillis() + ms
         while (System.currentTimeMillis() < end) { if (ui(check)) return; pause(200) }
         shot("TIMEOUT"); throw AssertionError("timed out: $what; at ${ui { Browser.current?.url }}")
+    }
+
+    private val failed = ArrayList<String>()
+    /** A failed step is noted and the walk goes on, so one run shows every problem. */
+    private fun step(name: String, block: () -> Unit) {
+        runCatching(block).onFailure { failed += "$name: ${it.message ?: it}" + (it.stackTrace.firstOrNull { f -> f.methodName.startsWith("useTheBrowser") }?.let { f -> " (line ${f.lineNumber})" } ?: "") }
+        ui { Browser.host?.screen = Screen.None; Browser.host?.finding = false }
+        pause(300)
     }
 
     private fun visit(address: String) {
@@ -99,90 +106,101 @@ class WalkThrough {
         until("intro ends") { !Browser.host!!.showIntro }
         pause(500); shot("start-page")
 
-        // 2. Open a page, follow a link, go back
-        visit(site)
-        until("page title") { Browser.current?.title == "Test site" }
-        pause(1500); shot("page")
-        tap("Go to two")
-        until("second page") { Browser.current?.title == "Second page" }
-        device.pressBack()
-        until("back") { Browser.current?.title == "Test site" }
-
-        // 3. Page questions
-        tap("Ask me"); pause(600); shot("page-question")
-        tap("OK")
-        until("answer") { Browser.current?.title == "said true" }
-        find(By.text("apple")).click(); pause(600); shot("choices")
-        tap("mango")
-        until("choice") { Browser.current?.title == "picked mango" }
-
-        // 4. Downloads: one that works, one that breaks halfway, and leaving the tab while one runs
-        tap("Get file")
-        until("download done") { Downloads.items.firstOrNull()?.state == DownloadState.Done }
-        val saved = ui { Downloads.items.first() }
-        assertTrue(saved.name.startsWith("node test"))
-        assertTrue(app.contentResolver.openInputStream(android.net.Uri.parse(saved.file))!!.use { it.readBytes() }.contentEquals(big))
-        tap("Get broken file")
-        until("broken download reported", 60_000) { Downloads.items.firstOrNull { it.name.startsWith("broken") }?.state == DownloadState.Failed }
-
-        // 5. A link in a new tab, then the tab screen
-        tap("Two in new tab")
-        until("new tab") { Browser.tabs.size == 2 && Browser.current?.title == "Second page" }
-        pause(1200)
-        tapIcon("Tabs, 2 open"); pause(1200); shot("tabs")
-        tap("Done"); pause(400)
-        device.pressBack()
-        until("new tab closed by back") { Browser.tabs.size == 1 }
-
-        // 6. Menu and every screen
-        tapIcon("Menu"); pause(600); shot("menu")
-        tapIcon("Add bookmark")
-        until("bookmark") { Browser.store.bookmarks.size == 1 }
-        for (s in listOf("Bookmarks", "History", "Downloads", "Settings")) {
-            tapIcon("Menu"); pause(400); tap(s); pause(900); shot(s.lowercase()); device.pressBack(); pause(400)
+        step("2. Open a page, follow a link, go back") {
+            visit(site)
+            until("page title") { Browser.current?.title == "Test site" }
+            pause(1500); shot("page")
+            tap("Go to two")
+            until("second page") { Browser.current?.title == "Second page" }
+            device.pressBack()
+            until("back") { Browser.current?.title == "Test site" }
         }
-        tapIcon("Menu"); pause(400); tap("Find in page")
-        find(By.clazz("android.widget.EditText")).text = "file"
-        find(By.text("1 of 2")); shot("find")
-        tapIcon("Close find"); pause(500)
 
-        // 7. Typing shows suggestions
-        find(By.text(Pattern.compile("localhost.*"))).click()
-        find(By.clazz("android.widget.EditText")).text = "second"
-        pause(900); shot("typing")
-        device.pressBack(); pause(300)
-        if (ui { Browser.host!!.screen } == Screen.Address) device.pressBack()
+        step("3. Page questions") {
+            tap("Ask me"); pause(600); shot("page-question")
+            tap("OK")
+            until("answer") { Browser.current?.title == "said true" }
+            find(By.clazz("android.widget.Spinner")).click(); pause(600); shot("choices")
+            tap("mango")
+            until("choice") { Browser.current?.title == "picked mango" }
+        }
 
-        // 8. An address that does not exist shows a clear page
-        visit("nothing-here.invalid/")
-        pause(5000); shot("error-page")
+        step("4. Downloads: one that works, one that breaks halfway, and leaving the tab while one runs") {
+            tap("Get file")
+            until("download done") { Downloads.items.firstOrNull()?.state == DownloadState.Done }
+            val saved = ui { Downloads.items.first() }
+            assertTrue(saved.name.startsWith("node test"))
+            assertTrue(app.contentResolver.openInputStream(android.net.Uri.parse(saved.file))!!.use { it.readBytes() }.contentEquals(big))
+            tap("Get broken file")
+            until("broken download reported", 60_000) { Downloads.items.firstOrNull { it.name.startsWith("broken") }?.state == DownloadState.Failed }
+        }
 
-        // 9. Private tabs leave no history
-        val before = Browser.store.history("").size
-        ui { Browser.newTab(isPrivate = true) }; pause(700)
-        visit("$site/two")
-        until("private page") { Browser.current?.title == "Second page" }
-        pause(500)
-        assertEquals(before, Browser.store.history("").size)
-        ui { Browser.closeAll(true) }
+        step("5. A link in a new tab, then the tab screen") {
+            tap("Two in new tab")
+            until("new tab") { Browser.tabs.size == 2 && Browser.current?.title == "Second page" }
+            pause(1200)
+            tapIcon("Tabs, 2 open"); pause(1200); shot("tabs")
+            tap("Done"); pause(400)
+            device.pressBack()
+            until("new tab closed by back") { Browser.tabs.size == 1 }
+        }
 
-        // 10. Themes
-        for (t in nodeThemes) { ui { Prefs.chooseTheme(t.id); Browser.host!!.screen = Screen.Settings }; pause(400); if (t.id != "node") shot("theme-${t.id}") }
-        ui { Prefs.chooseTheme("node"); Browser.host!!.screen = Screen.None }
+        step("6. Menu and every screen") {
+            tapIcon("Menu"); pause(600); shot("menu")
+            tapIcon("Add bookmark")
+            until("bookmark") { Browser.store.bookmarks.size == 1 }
+            for (s in listOf("Bookmarks", "History", "Downloads", "Settings")) {
+                tapIcon("Menu"); pause(400); tap(s); pause(900); shot(s.lowercase()); device.pressBack(); pause(400)
+            }
+            tapIcon("Menu"); pause(400); tap("Find in page")
+            find(By.clazz("android.widget.EditText")).text = "file"
+            find(By.text("1 of 2")); shot("find")
+            tapIcon("Close find"); pause(500)
+        }
 
-        // 11. Leaving and coming back does not replay the intro
-        device.pressHome(); pause(1200)
-        app.startActivity(open); pause(900)
-        assertTrue("intro replayed on return", !ui { Browser.host!!.showIntro })
-        shot("back-again")
+        step("7. Typing shows suggestions") {
+            find(By.text(Pattern.compile("localhost.*"))).click()
+            find(By.clazz("android.widget.EditText")).text = "second"
+            pause(900); shot("typing")
+            device.pressBack(); pause(300)
+            if (ui { Browser.host!!.screen } == Screen.Address) device.pressBack()
+        }
 
-        // 12. Many tabs
-        ui { repeat(12) { Browser.newTab("http://$site/two") } }
-        until("many tabs") { Browser.tabs.size == 13 && Browser.current?.title == "Second page" }
-        ui { Browser.host!!.screen = Screen.Tabs }; pause(1200); shot("many-tabs")
-        ui { Browser.closeAll(false) }
-        until("one start page left") { Browser.tabs.size == 1 && Browser.current!!.isHome }
-        device.wait(Until.gone(By.text("Tap to skip")), 1000)
-        Point()
+        step("8. An address that does not exist shows a clear page") {
+            visit("nothing-here.invalid/")
+            pause(5000); shot("error-page")
+        }
+
+        step("9. Private tabs leave no history") {
+            val before = Browser.store.history("").size
+            ui { Browser.newTab(isPrivate = true) }; pause(700)
+            visit("$site/two")
+            until("private page") { Browser.current?.title == "Second page" }
+            pause(500)
+            assertEquals(before, Browser.store.history("").size)
+            ui { Browser.closeAll(true) }
+        }
+
+        step("10. Themes") {
+            for (t in nodeThemes) { ui { Prefs.chooseTheme(t.id); Browser.host!!.screen = Screen.Settings }; pause(400); if (t.id != "node") shot("theme-${t.id}") }
+            ui { Prefs.chooseTheme("node"); Browser.host!!.screen = Screen.None }
+        }
+
+        step("11. Leaving and coming back does not replay the intro") {
+            device.pressHome(); pause(1200)
+            app.startActivity(open); pause(900)
+            assertTrue("intro replayed on return", !ui { Browser.host!!.showIntro })
+            shot("back-again")
+        }
+
+        step("12. Many tabs") {
+            ui { repeat(12) { Browser.newTab("http://$site/two") } }
+            until("many tabs") { Browser.tabs.size == 13 && Browser.current?.title == "Second page" }
+            ui { Browser.host!!.screen = Screen.Tabs }; pause(1200); shot("many-tabs")
+            ui { Browser.closeAll(false) }
+            until("one start page left") { Browser.tabs.size == 1 && Browser.current!!.isHome }
+        }
+
+        assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())
     }
 }
