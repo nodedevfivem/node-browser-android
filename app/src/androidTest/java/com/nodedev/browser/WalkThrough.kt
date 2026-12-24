@@ -55,7 +55,7 @@ class WalkThrough {
     private fun until(what: String, ms: Long = 25_000, check: () -> Boolean) {
         val end = System.currentTimeMillis() + ms
         while (System.currentTimeMillis() < end) { if (ui(check)) return; pause(200) }
-        shot("TIMEOUT"); throw AssertionError("timed out: $what; at ${ui { Browser.current?.url }}")
+        shot("TIMEOUT"); throw AssertionError("timed out: $what; at ${ui { Browser.current?.url }} titled ${ui { Browser.current?.title }}")
     }
 
     private val failed = ArrayList<String>()
@@ -252,7 +252,7 @@ class WalkThrough {
 
         step("15. NODE Shield blocks ads, and can be turned off for one site") {
             until("shield awake") { Shield.ready }
-            visitNow("http://$site/ads"); pause(1500)
+            visitNow("http://localtest.me:$port/ads"); pause(1500)
             tap("Load an ad")
             until("ad blocked and its box hidden") { Browser.current?.title == "ad blocked 0" }
             until("counted") { Browser.current!!.blocked >= 1 }
@@ -306,7 +306,7 @@ class WalkThrough {
             ui { Browser.host!!.screen = Screen.Extensions }; pause(900); shot("extensions")
             ui { Addons.install(Addons.picks[0]) }
             find(By.text("Add uBlock Origin?"), 90_000); pause(400); shot("extension-question")
-            find(By.text("Add").clazz("android.widget.Button").enabled(true), 3000).click()
+            find(By.text("Cancel")).visibleBounds.centerY().let { y -> device.findObjects(By.text("Add")).first { kotlin.math.abs(it.visibleBounds.centerY() - y) < 20 }.click() }
             until("installed", 60_000) { Addons.list.any { it.id == Addons.picks[0].id && it.metaData.enabled } }
             until("NODE Shield steps aside") { !Shield.on }
             pause(1500); shot("extension-installed")
