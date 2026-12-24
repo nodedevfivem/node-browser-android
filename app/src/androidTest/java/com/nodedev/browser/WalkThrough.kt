@@ -418,7 +418,15 @@ class WalkThrough {
             assertTrue(ui { Browser.store.notes.first { it.title == "Shopping" }.body.endsWith("Second page\nhttp://$site/two") })
             ui { Browser.store.saveNote(Browser.store.notes.first { it.title == "Shopping" }.copy(pinned = true)) }
             pause(700); shot("notes"); assertEquals("Shopping", ui { Browser.store.notes.first().title })
-            tap("Test site"); pause(400); tapIcon("Delete note"); until("deleted") { Browser.store.notes.size == 1 }; pause(400); shot("note-undo")
+            tap("Test site"); pause(400); tapIcon("Delete note"); until("deleted") { Browser.store.notes.size == 1 }
+            for (k in 1..12) {
+                val begun = System.currentTimeMillis()
+                val seen = device.findObject(By.text("Undo")) != null
+                android.util.Log.i("NodeBrowser", "UNDO look $k: seen $seen, message ${ui { Browser.snack?.text }}, took ${System.currentTimeMillis() - begun} ms")
+                if (k == 3) { shot("note-undo"); if (!seen) runCatching { device.dumpWindowHierarchy(File(shots, "undo-tree.xml")) } }
+                if (seen && k >= 3) break
+                pause(250)
+            }
             tap("Undo"); until("back again") { Browser.store.notes.size == 2 }
             ui { Browser.host!!.screen = Screen.None }; visitNow("http://$site/two")
             tapIcon("Menu"); pause(500); tap("Save page to Notes"); pause(500); shot("save-to-note"); tap("New note")
