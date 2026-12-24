@@ -71,7 +71,7 @@ object Shield {
         when (m.optString("type")) {
             "ready" -> { ready = true; updated = m.optString("source") == "updated"; push() }
             "count" -> Browser.tabs.firstOrNull { it.engineId == m.optInt("tab", -2) }?.blocked = m.optInt("count")
-            "applied" -> { applied = m.optInt("id"); Browser.openGate() }
+            "applied" -> { applied = m.optInt("id"); Browser.openGate(); if (applied >= waitFor) runWaiting() }
         }
     }
 
@@ -81,13 +81,29 @@ object Shield {
         runCatching { p.postMessage(m) }
     }
 
+    private var waiting: (() -> Unit)? = null
+    private var waitFor = 0
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val giveUp = Runnable { runWaiting() }
+    private fun runWaiting() { main.removeCallbacks(giveUp); waiting?.also { waiting = null }?.invoke() }
+
+    /** Sends the settings, and goes on once NODE Shield says they are in use (or after a moment, if it is silent). */
+    private fun pushThen(act: () -> Unit) {
+        runWaiting()
+        push()
+        waitFor = sent
+        waiting = act
+        main.postDelayed(giveUp, if (port == null) 0 else 1500)
+    }
+
     fun offFor(url: String) = Address.site(url) in Prefs.shieldOff
 
     fun setFor(tab: Tab, active: Boolean) {
         Prefs.setShieldOff(Address.site(tab.url), !active)
-        push()
-        tab.session?.settings?.setUseTrackingProtection(active)
-        tab.session?.reload()
+        val session = tab.session
+        pushThen {
+            if (session != null && tab.session === session) { session.settings.setUseTrackingProtection(active); session.reload() }
+        }
     }
 }
 

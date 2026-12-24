@@ -400,7 +400,7 @@ class WalkThrough {
             assertTrue(ui { Browser.store.notes.first { it.title == "Shopping" }.body.endsWith("Second page\nhttp://$site/two") })
             ui { Browser.store.saveNote(Browser.store.notes.first { it.title == "Shopping" }.copy(pinned = true)) }
             pause(700); shot("notes"); assertEquals("Shopping", ui { Browser.store.notes.first().title })
-            tap("Test site"); pause(400); tapIcon("Delete note"); until("deleted") { Browser.store.notes.size == 1 }
+            tap("Test site"); pause(400); tapIcon("Delete note"); until("deleted") { Browser.store.notes.size == 1 }; pause(400); shot("note-undo")
             tap("Undo"); until("back again") { Browser.store.notes.size == 2 }
             ui { Browser.host!!.screen = Screen.None }; visitNow("http://$site/two")
             tapIcon("Menu"); pause(500); tap("Save page to Notes"); pause(500); shot("save-to-note"); tap("New note")
@@ -443,7 +443,7 @@ class WalkThrough {
             // Without a phone lock there is nothing to check against, so it explains that
             ui { Browser.host!!.screen = Screen.Settings }; pause(600)
             repeat(4) { if (device.findObject(By.text("Lock Neorbit")) == null) { device.swipe(500, device.displayHeight * 3 / 4, 500, device.displayHeight / 3, 30); pause(700) } }
-            tap("Lock Neorbit"); pause(600); assertTrue(!ui { Prefs.lockApp }); shot("no-phone-lock")
+            tap("Lock Neorbit"); pause(600); assertTrue(!ui { Prefs.lockApp }); find(By.textStartsWith("First set a fingerprint")); shot("no-phone-lock")
             device.executeShellCommand("locksettings set-pin 1234"); pause(1500)
             tap("Lock Neorbit"); pause(1500); shot("pin-question"); pin()
             until("lock is on") { Prefs.lockApp }

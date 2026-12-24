@@ -131,7 +131,6 @@ fun BrowserApp(activity: MainActivity) {
                 return@Box // no menus, questions or messages from behind the lock
             }
 
-            SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (full) 12.dp else 70.dp))
 
             Sheet(screen == Screen.Menu, { activity.screen = Screen.None }) { MenuSheet(activity, tab) }
             Sheet(screen == Screen.Site, { activity.screen = Screen.None }) { SiteSheet(activity, tab) }
@@ -150,6 +149,10 @@ fun BrowserApp(activity: MainActivity) {
             FullPanel(screen == Screen.Workspaces) { WorkspacesScreen(activity) }
             FullPanel(screen == Screen.Settings) { SettingsScreen(activity) }
             AnimatedVisibility(screen == Screen.Address, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) { AddressScreen(activity, tab) }
+
+            // Above the panels, or nobody would see it there
+            val panel = screen != Screen.None && screen != Screen.Menu && screen != Screen.Site
+            SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (full || panel) 12.dp else 70.dp))
 
             Browser.prompts.firstOrNull { it.tab === tab }?.let { p -> key(p) { PromptDialog(p) { Browser.prompts.remove(p) } } }
 
