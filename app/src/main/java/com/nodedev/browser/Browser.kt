@@ -511,7 +511,7 @@ object Browser {
             return
         }
         prompts += PagePrompt.Message(
-            tab, "Open another app?", "${Address.host(tab.url)} wants to open a link outside NODE Browser.", "Open", "Stay here",
+            tab, "Open another app?", "${Address.host(tab.url)} wants to open a link outside Neorbit.", "Open", "Stay here",
             onOk = {
                 runCatching { activity.startActivity(clean) }.onFailure {
                     if (webFallback != null) load(webFallback, tab) else snack = Snack("No app on this phone can open that link.")
@@ -597,7 +597,7 @@ object ErrorPage {
             error.code == WebRequestError.ERROR_UNKNOWN_HOST -> "Website not found" to "Check the address for typing mistakes. If it is right, your connection may be down."
             error.code == WebRequestError.ERROR_NET_TIMEOUT -> "The website took too long" to "It may be busy. Try again in a moment."
             error.category == WebRequestError.ERROR_CATEGORY_SECURITY -> "This connection isn't private" to
-                "NODE Browser could not confirm this is the real website, so nothing was sent. Do not enter passwords here."
+                "Neorbit could not confirm this is the real website, so nothing was sent. Do not enter passwords here."
             error.category == WebRequestError.ERROR_CATEGORY_SAFEBROWSING -> "Dangerous website blocked" to "This site was reported for harming its visitors."
             else -> "This page can't be opened" to "The website did not answer properly. Try again in a moment."
         }

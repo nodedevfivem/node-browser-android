@@ -188,7 +188,7 @@ private fun TabCard(tab: Tab, modifier: Modifier, onOpen: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(170.dp).padding(horizontal = 6.dp).padding(bottom = 6.dp).clip(RoundedCornerShape(13.dp)).background(t.main), contentAlignment = Alignment.Center) {
             val thumb = tab.thumb
             if (thumb != null) Image(thumb.asImageBitmap(), null, Modifier.fillMaxSize(), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
-            else if (tab.isHome && !tab.isPrivate) Image(androidx.compose.ui.res.painterResource(R.drawable.logo), null, Modifier.height(72.dp))
+            else if (tab.isHome && !tab.isPrivate) Image(androidx.compose.ui.res.painterResource(R.drawable.logo), null, Modifier.height(88.dp))
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 NodeIcon(if (tab.isPrivate) "private" else "globe", null, size = 30.dp, tint = t.soft)
                 if (!tab.isHome) Text(Address.host(tab.url), color = t.soft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(10.dp))
@@ -383,7 +383,7 @@ fun SettingsScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
             val name = Address.engines.firstOrNull { it.id == Prefs.engine }?.name ?: "Google"
             SettingRow("Search engine", name, { engines = true })
             Toggle("Reopen my tabs", "Brings back normal tabs when you open the app", Prefs.restoreTabs, Prefs::useRestoreTabs)
-            SettingRow(if (a.isDefault) "NODE Browser is your default" else "Make NODE Browser my default", if (a.isDefault) null else "Links from other apps will open here", { if (!a.isDefault) a.becomeDefault() }) { if (a.isDefault) NodeIcon("check", null, tint = t.accent) }
+            SettingRow(if (a.isDefault) "Neorbit is your default" else "Make Neorbit my default", if (a.isDefault) null else "Links from other apps will open here", { if (!a.isDefault) a.becomeDefault() }) { if (a.isDefault) NodeIcon("check", null, tint = t.accent) }
         }
         Group("Video and music") {
             Toggle("Keep playing in the background", "Sound goes on when you leave the app or turn off the screen", Prefs.backgroundPlay, Prefs::useBackgroundPlay)
@@ -395,7 +395,7 @@ fun SettingsScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
             SettingRow("Clear browsing data", "History, cookies and saved files from sites", { clearing = true })
         }
         Text(
-            "NODE Browser ${BuildConfig.VERSION_NAME} by NODE Development\nFirefox engine ${BuildConfig.ENGINE_VERSION} (GeckoView, Mozilla Public License 2.0)\nNODE Shield uses the Ghostery ad-blocking engine (MPL 2.0) with EasyList and EasyPrivacy (CC BY-SA 3.0)",
+            "Neorbit ${BuildConfig.VERSION_NAME} by NODE Development\nFirefox engine ${BuildConfig.ENGINE_VERSION} (GeckoView, Mozilla Public License 2.0)\nNODE Shield uses the Ghostery ad-blocking engine (MPL 2.0) with EasyList and EasyPrivacy (CC BY-SA 3.0)",
             color = t.soft, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp),
         )
     }

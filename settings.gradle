@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url 'https://maven.mozilla.org/maven2/' }
     }
 }
-rootProject.name = "NODE Browser"
+rootProject.name = "Neorbit"
 include ':app'

@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply {
             if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        // A fresh open always starts with the NODE Browser intro. Coming back to the open app does not.
+        // A fresh open always starts with the Neorbit intro. Coming back to the open app does not.
         showIntro = savedInstanceState == null
         Browser.start(this)
         Browser.host = this

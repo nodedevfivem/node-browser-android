@@ -33,7 +33,7 @@ fs.writeFileSync(out + 'manifest.json', JSON.stringify({
   manifest_version: 2,
   name: 'NODE Shield',
   version: fs.readFileSync('../version.txt', 'utf8').trim(),
-  description: 'The ad and tracker blocker built into NODE Browser.',
+  description: 'The ad and tracker blocker built into Neorbit.',
   browser_specific_settings: { gecko: { id: 'shield@nodedevelopment' } },
   permissions: ['webRequest', 'webRequestBlocking', 'tabs', 'http://*/*', 'https://*/*', 'nativeMessaging', 'nativeMessagingFromContent', 'geckoViewAddons', 'unlimitedStorage'],
   background: { scripts: ['background.js'] },

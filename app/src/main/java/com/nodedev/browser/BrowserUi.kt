@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -251,7 +252,7 @@ private fun BottomBar(activity: MainActivity, tab: Tab?) {
     val t = T
     Column(Modifier.background(t.bar)) {
         Box(Modifier.fillMaxWidth().height(2.dp)) {
-            if (tab != null && tab.loading) Box(Modifier.fillMaxHeight().fillMaxWidth((tab.progress / 100f).coerceIn(.05f, 1f)).background(t.accent))
+            if (tab != null && tab.loading) Box(Modifier.fillMaxHeight().fillMaxWidth((tab.progress / 100f).coerceIn(.05f, 1f)).background(Brush.horizontalGradient(listOf(t.accent, t.accentEnd))))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn("home", "Start page") { tab?.let(Browser::goHome) }
@@ -422,7 +423,7 @@ private fun StartPage(activity: MainActivity, tab: Tab?) {
         Modifier.fillMaxSize().background(t.main).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.fillMaxWidth().height(72.dp))
+        Spacer(Modifier.fillMaxWidth().height(56.dp))
         if (tab?.isPrivate == true) {
             NodeIcon("private", null, size = 64.dp, tint = t.accent)
             Spacer(Modifier.height(20.dp))
@@ -434,8 +435,8 @@ private fun StartPage(activity: MainActivity, tab: Tab?) {
             )
             return@Column
         }
-        Image(painterResource(R.drawable.logo), "NODE Browser", Modifier.height(150.dp))
-        Spacer(Modifier.height(40.dp))
+        Image(painterResource(R.drawable.logo), "Neorbit", Modifier.height(196.dp))
+        Spacer(Modifier.height(36.dp))
         FlowRow(Modifier.widthIn(max = 460.dp), horizontalArrangement = Arrangement.Center, maxItemsInEachRow = 4) {
             Prefs.quickLinks.forEachIndexed { i, link ->
                 Column(

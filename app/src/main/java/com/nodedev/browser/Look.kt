@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The same five themes as NODE Browser for Windows. */
+/** The same five themes as Neorbit for Windows. */
 class NodeTheme(
     val id: String, val label: String,
     val main: Color, val bar: Color, val card: Color, val line: Color,
@@ -21,10 +21,12 @@ class NodeTheme(
 ) {
     val text = Color(0xFFEAF0F7)
     val soft = Color(0xFF9AA9BA)
+    /** The default theme carries the logo's cyan to violet. */
+    val accentEnd = if (id == "node") Color(0xFF9B5CFF) else accent
 }
 
 val nodeThemes = listOf(
-    NodeTheme("node", "Node blue", Color(0xFF0D131B), Color(0xFF141B25), Color(0xFF1C2532), Color(0xFF273342), Color(0xFF39AFFF), Color(0xFF7CC8FF), Color(0xFF273342)),
+    NodeTheme("node", "Orbit blue", Color(0xFF0D131B), Color(0xFF141B25), Color(0xFF1C2532), Color(0xFF273342), Color(0xFF39AFFF), Color(0xFF7CC8FF), Color(0xFF273342)),
     NodeTheme("violet", "Violet", Color(0xFF110D19), Color(0xFF1A1524), Color(0xFF241E31), Color(0xFF322943), Color(0xFFB27BFF), Color(0xFFD2ABFF), Color(0xFF322943)),
     NodeTheme("crimson", "Crimson", Color(0xFF140E11), Color(0xFF1F1619), Color(0xFF2A1E22), Color(0xFF3B292F), Color(0xFFFA6B83), Color(0xFFFFABB7), Color(0xFF3B292F)),
     NodeTheme("emerald", "Emerald", Color(0xFF0C1311), Color(0xFF141D1A), Color(0xFF1C2824), Color(0xFF263832), Color(0xFF42DDA5), Color(0xFF80E8C2), Color(0xFF263832)),

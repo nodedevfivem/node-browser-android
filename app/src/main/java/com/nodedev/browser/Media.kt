@@ -143,7 +143,7 @@ object MediaHub {
     private fun publish() {
         val t = tab ?: return
         if (page == null) return
-        val s = phone ?: PhoneSession(app, "NODE Browser").also { p ->
+        val s = phone ?: PhoneSession(app, "Neorbit").also { p ->
             phone = p
             p.setCallback(object : PhoneSession.Callback() {
                 override fun onPlay() = MediaHub.play()
@@ -172,7 +172,7 @@ object MediaHub {
         val t = tab
         c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("media", "Playing in the browser", NotificationManager.IMPORTANCE_LOW))
         val b = Notification.Builder(c, "media").setSmallIcon(R.drawable.ic_stat_play).setVisibility(if (t?.isPrivate == true) Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC)
-            .setContentTitle(t?.let(::shownTitle) ?: "NODE Browser").setContentText(t?.let(::shownSite)).setLargeIcon(art).setOngoing(playing).setShowWhen(false)
+            .setContentTitle(t?.let(::shownTitle) ?: "Neorbit").setContentText(t?.let(::shownSite)).setLargeIcon(art).setOngoing(playing).setShowWhen(false)
             .setContentIntent(PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java).setAction(MainActivity.SHOW_MEDIA), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setDeleteIntent(MediaService.intent(c, MediaService.STOP))
         fun button(icon: Int, label: String, what: String) = b.addAction(Notification.Action.Builder(Icon.createWithResource(c, icon), label, MediaService.intent(c, what)).build())

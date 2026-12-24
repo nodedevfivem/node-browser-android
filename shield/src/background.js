@@ -1,4 +1,4 @@
-// NODE Shield: the ad and tracker blocker built into NODE Browser.
+// NODE Shield: the ad and tracker blocker built into Neorbit.
 import { WebExtensionBlocker } from '@ghostery/adblocker-webextension';
 
 const APP = 'node';

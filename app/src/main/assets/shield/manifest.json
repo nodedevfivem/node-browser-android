@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "NODE Shield",
-  "version": "0.2.0",
-  "description": "The ad and tracker blocker built into NODE Browser.",
+  "version": "0.3.0",
+  "description": "The ad and tracker blocker built into Neorbit.",
   "browser_specific_settings": {
     "gecko": {
       "id": "shield@nodedevelopment"

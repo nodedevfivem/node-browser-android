@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 
-/** The NODE Browser opening animation: full length with sound, tap to skip, then it melts into the browser. */
+/** The Neorbit opening animation: full length with sound, tap to skip, then it melts into the browser. */
 @Composable
 fun Intro(onDone: () -> Unit) {
     var leaving by remember { mutableStateOf(false) }
@@ -54,7 +54,7 @@ fun Intro(onDone: () -> Unit) {
     }
 
     Box(
-        Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }.background(Color(0xFF00040C))
+        Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }.background(Color(0xFF000109))
             .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Skip intro") { leaving = true },
     ) {
         AndroidView({ player.view }, Modifier.fillMaxSize())
