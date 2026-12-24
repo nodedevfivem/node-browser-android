@@ -44,10 +44,11 @@ object Shield {
         ext = e
         e.setMessageDelegate(object : WebExtension.MessageDelegate {
             override fun onConnect(p: WebExtension.Port) {
+                note("connected")
                 port = p
                 p.setDelegate(object : WebExtension.PortDelegate {
                     override fun onPortMessage(message: Any, port: WebExtension.Port) { (message as? JSONObject)?.let(::hear) }
-                    override fun onDisconnect(gone: WebExtension.Port) { if (port === gone) { port = null; ready = false } }
+                    override fun onDisconnect(gone: WebExtension.Port) { note("disconnected, current ${port === gone}"); if (port === gone) { port = null; ready = false } }
                 })
                 push()
             }
@@ -67,7 +68,10 @@ object Shield {
         }, CHANNEL)
     }
 
+    private fun note(s: String) { if (BuildConfig.DEBUG) Log.i("NodeBrowser", "SHIELD $s") }
+
     private fun hear(m: JSONObject) {
+        note("heard $m")
         when (m.optString("type")) {
             "ready" -> { ready = true; updated = m.optString("source") == "updated"; push() }
             "count" -> Browser.tabs.firstOrNull { it.engineId == m.optInt("tab", -2) }?.blocked = m.optInt("count")
@@ -78,7 +82,8 @@ object Shield {
     fun push() {
         val p = port ?: return
         val m = JSONObject().put("type", "settings").put("id", ++sent).put("on", on).put("allow", JSONArray(Prefs.shieldOff.toList()))
-        runCatching { p.postMessage(m) }
+        note("send $m")
+        runCatching { p.postMessage(m) }.onFailure { note("not sent: $it") }
     }
 
     private var waiting: (() -> Unit)? = null

@@ -268,11 +268,22 @@ class WalkThrough {
             until("reloaded") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
             tap("Load an ad")
             android.util.Log.i("NodeBrowser", "AD SERVER " + runCatching { (java.net.URL("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.5").openConnection() as java.net.HttpURLConnection).responseCode }.toString())
-            until("ad allowed") { Browser.current?.title == "ad loaded 120" }
+            until("ad allowed") {  Browser.current?.title == "ad loaded 120" }
             ui { Shield.setFor(Browser.current!!, true) }; pause(500)
             until("reloaded again") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
             tap("Load an ad")
             until("blocked again") { Browser.current?.title == "ad blocked 0" }
+            val wrong = ArrayList<String>()
+            repeat(6) { k ->
+                for (on in listOf(false, true)) {
+                    android.util.Log.i("NodeBrowser", "ROUND $k $on")
+                    ui { Shield.setFor(Browser.current!!, on) }; pause(300)
+                    until("reloaded $k") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1000)
+                    tap("Load an ad"); val want = if (on) "ad blocked 0" else "ad loaded 120"
+                    runCatching { until("round", 9000) { Browser.current?.title == want } }.onFailure { wrong += "$k $on ${ui { Browser.current?.title }}" }
+                }
+            }
+            assertTrue("rounds: $wrong", wrong.isEmpty())
         }
 
         step("16. Background sound, media buttons") {

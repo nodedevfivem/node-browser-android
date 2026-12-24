@@ -59,7 +59,7 @@ $A shell locksettings clear --old 1234
 kill $PULL $WATCH
 $A pull /sdcard/Android/data/$P/files/shots/. shots/ || echo "::error::The emulator stopped answering"
 kill $LOG
-grep -E "AndroidRuntime|FATAL|NodeBrowser|ANR in|lowmemorykiller|Killing.*$P|F DEBUG|signal " full.txt | cut -c1-300 | tail -250 > shots/log.txt
+grep -E "AndroidRuntime|FATAL|NodeBrowser|ANR in|lowmemorykiller|Killing.*$P|F DEBUG|signal " full.txt | cut -c1-300 | grep -v "first composite\|VM exiting\|AndroidRuntime\|Zygote" | tail -900 > shots/log.txt
 if ! grep -q "^OK (" shots/result.txt; then
   grep -E "Error|Exception|FAIL|Process crashed" shots/result.txt | head -6 | cut -c1-3000 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
   grep "STEP" full.txt | tail -1 | while IFS= read -r l; do echo "::error::Last step: $l"; done
