@@ -1,5 +1,7 @@
 package com.nodedev.browser
 
+import android.view.View
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -112,7 +114,7 @@ fun BrowserApp(activity: MainActivity) {
             if (!full) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(t.main))
             Column(if (full) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Box(Modifier.weight(1f).fillMaxWidth().background(t.main)) {
-                    EngineView(tab)
+                    EngineView(tab, AppLock.hides(tab))
                     if (tab == null || tab.isHome) StartPage(activity, tab)
                 }
                 if (!full) {
@@ -122,6 +124,12 @@ fun BrowserApp(activity: MainActivity) {
             }
 
             if (activity.floating) return@Box // only the video fits in the small window
+
+            if (AppLock.hides(tab)) {
+                LockCover(activity, onlyPrivate = !AppLock.locked)
+                if (activity.showIntro) Intro(activity::introDone)
+                return@Box // no menus, questions or messages from behind the lock
+            }
 
             SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (full) 12.dp else 70.dp))
 
@@ -137,10 +145,15 @@ fun BrowserApp(activity: MainActivity) {
             FullPanel(screen == Screen.History) { HistoryScreen(activity) }
             FullPanel(screen == Screen.Downloads) { DownloadsScreen(activity) }
             FullPanel(screen == Screen.Extensions) { ExtensionsScreen(activity) }
+            FullPanel(screen == Screen.Profiles) { ProfilesScreen(activity) }
+            FullPanel(screen == Screen.Notes) { NotesScreen(activity) }
+            FullPanel(screen == Screen.Workspaces) { WorkspacesScreen(activity) }
             FullPanel(screen == Screen.Settings) { SettingsScreen(activity) }
             AnimatedVisibility(screen == Screen.Address, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) { AddressScreen(activity, tab) }
 
             Browser.prompts.firstOrNull { it.tab === tab }?.let { p -> key(p) { PromptDialog(p) { Browser.prompts.remove(p) } } }
+
+            activity.savingPage?.let { (url, title) -> SaveToNoteDialog(url, title) { activity.savingPage = null } }
 
             Addons.popup.let { p ->
                 var last by remember { mutableStateOf(p) }
@@ -155,13 +168,17 @@ fun BrowserApp(activity: MainActivity) {
 }
 
 @Composable
-private fun EngineView(tab: Tab?) {
+private fun EngineView(tab: Tab?, hidden: Boolean) {
     val session = tab?.session
     val cover = T.main
     AndroidView(
         factory = { c -> GeckoView(c).also { engineView = it } },
         modifier = Modifier.fillMaxSize(),
         update = { v ->
+            // Behind the lock, neither the keyboard nor a screen reader reaches the page.
+            v.importantForAccessibility = if (hidden) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            v.isFocusable = !hidden
+            if (hidden && v.hasFocus()) { v.clearFocus(); v.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(v.windowToken, 0) }
             if (v.session !== session) {
                 v.releaseSession()
                 v.coverUntilFirstPaint(android.graphics.Color.rgb((cover.red * 255).toInt(), (cover.green * 255).toInt(), (cover.blue * 255).toInt()))

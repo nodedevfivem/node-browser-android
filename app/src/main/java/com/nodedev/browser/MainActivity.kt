@@ -1,14 +1,18 @@
 package com.nodedev.browser
 
+import android.app.KeyguardManager
 import android.app.PictureInPictureParams
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.provider.Settings
 import android.util.Rational
 import android.view.WindowManager
@@ -26,13 +30,15 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 
-enum class Screen { None, Tabs, Menu, Address, Bookmarks, History, Downloads, Settings, Extensions, Site }
+enum class Screen { None, Tabs, Menu, Address, Bookmarks, History, Downloads, Settings, Extensions, Site, Profiles, Notes, Workspaces }
 
 class MainActivity : ComponentActivity() {
     companion object { const val SHOW_DOWNLOADS = "com.nodedev.browser.DOWNLOADS"; const val SHOW_MEDIA = "com.nodedev.browser.MEDIA" }
 
     var screen by mutableStateOf(Screen.None)
     var showIntro by mutableStateOf(false); private set
+    /** Address and title of the page being saved to a note. */
+    var savingPage by mutableStateOf<Pair<String, String>?>(null)
     var finding by mutableStateOf(false)
     var floating by mutableStateOf(false); private set
     var isDefault by mutableStateOf(false); private set
@@ -47,6 +53,9 @@ class MainActivity : ComponentActivity() {
         onPermissions = null
         done?.invoke(result.filterValues { it }.keys)
     }
+    private var onIdentity: ((Boolean) -> Unit)? = null
+    private val identity = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { answered(it.resultCode == RESULT_OK) }
+    val resumed get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
     private val role = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { checkDefault() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,11 +101,12 @@ class MainActivity : ComponentActivity() {
         if (now != null && now.isHome && !now.isPrivate) Browser.load(url, now) else Browser.newTab(url)
     }
 
-    override fun onStart() { super.onStart(); Browser.host = this; Browser.onAppVisible(true); checkDefault() }
-    override fun onStop() { super.onStop(); showIntro = false; Browser.onAppVisible(false) }
+    override fun onStart() { super.onStart(); Browser.host = this; AppLock.returned(); Browser.onAppVisible(true); checkDefault() }
+    override fun onStop() { super.onStop(); showIntro = false; AppLock.left(); Browser.onAppVisible(false) }
     override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= TRIM_MEMORY_BACKGROUND) Browser.freeMemory() }
     override fun onDestroy() {
         super.onDestroy()
+        if (onIdentity != null) answered(false)
         if (Browser.host === this) Browser.host = null
         onFiles?.invoke(emptyList()); onFiles = null
         onPermissions?.invoke(emptySet()); onPermissions = null
@@ -105,9 +115,45 @@ class MainActivity : ComponentActivity() {
     fun onTabChanged(tab: Tab) {
         finding = false
         // Private pages stay out of screenshots and the recent-apps preview.
-        if (tab.isPrivate) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        updateSecure()
         if (!tab.fullScreen) setFullScreen(false)
         updateFloating()
+    }
+
+    /** A locked browser does not show its pages in the recent-apps preview either. */
+    fun updateSecure() {
+        val private = Browser.current?.isPrivate == true
+        val lock = AppLock.wanted
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!private && !lock)
+        if (private || (lock && Build.VERSION.SDK_INT < 33)) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    /** Asks Android to confirm the owner: fingerprint, face, or the phone's own PIN, pattern or password. */
+    @Suppress("DEPRECATION")
+    fun confirmIdentity(title: String, done: (Boolean) -> Unit) {
+        if (onIdentity != null) return
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        // The phone has no lock any more. Android needed the old PIN to remove it, so the owner did that.
+        if (!keyguard.isDeviceSecure) { done(true); return }
+        onIdentity = done
+        AppLock.askStarted()
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 30) {
+                BiometricPrompt.Builder(this).setTitle(title)
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                    .build().authenticate(CancellationSignal(), mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) = answered(true)
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) = answered(false)
+                    })
+            } else identity.launch(keyguard.createConfirmDeviceCredentialIntent(title, null)!!)
+        }.onFailure { answered(false) }
+    }
+
+    private fun answered(ok: Boolean) {
+        val done = onIdentity ?: return
+        onIdentity = null
+        AppLock.askEnded(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+        done(ok)
     }
 
     fun setFullScreen(on: Boolean) {
@@ -150,6 +196,7 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         floating = isInPictureInPictureMode
+        if (floating) AppLock.left() else if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) AppLock.returned()
         // Closed with its X, not opened back up.
         if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) MediaHub.pause()
     }
@@ -159,6 +206,7 @@ class MainActivity : ComponentActivity() {
     fun pickFiles(types: Array<String>, multiple: Boolean, done: (List<Uri>) -> Unit) {
         onFiles?.invoke(emptyList())
         onFiles = done
+        AppLock.onErrand()
         runCatching { if (multiple) manyFiles.launch(types) else oneFile.launch(types) }.onFailure { deliver(emptyList()) }
     }
 

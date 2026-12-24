@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,11 @@ data class Page(val url: String, val title: String, val time: Long = 0)
 /** Settings, saved on this phone only. */
 object Prefs {
     private lateinit var sp: SharedPreferences
+
+    var lockApp by mutableStateOf(false); private set
+    var lockPrivate by mutableStateOf(false); private set
+    /** Seconds away before the lock returns. */
+    var lockDelay by mutableIntStateOf(0); private set
 
     var theme by mutableStateOf("node"); private set
     var engine by mutableStateOf("google"); private set
@@ -36,6 +42,10 @@ object Prefs {
     fun load(c: Context) {
         if (::sp.isInitialized) return
         sp = c.getSharedPreferences("node", Context.MODE_PRIVATE)
+        Profiles.load(sp)
+        lockApp = sp.getBoolean("lockApp", false)
+        lockPrivate = sp.getBoolean("lockPrivate", false)
+        lockDelay = sp.getInt("lockDelay", 0)
         theme = sp.getString("theme", "node")!!
         engine = sp.getString("engine", "google")!!
         introSound = sp.getBoolean("introSound", true)
@@ -46,7 +56,13 @@ object Prefs {
         shieldOff = sp.getStringSet("shieldOff", emptySet())!!.toSet()
         backgroundPlay = sp.getBoolean("backgroundPlay", true)
         floatingVideo = sp.getBoolean("floatingVideo", true)
-        val saved = sp.getString("quickLinks", null)
+        loadLinks()
+    }
+
+    /** Quick links belong to the profile in use. */
+    fun loadLinks() {
+        val saved = sp.getString(Profiles.current.linksKey, null)
+        quickLinks.clear()
         quickLinks += if (saved == null) listOf(
             Page("https://www.google.com/", "Google"),
             Page("https://www.youtube.com/", "YouTube"),
@@ -66,6 +82,9 @@ object Prefs {
     fun useStrictTracking(v: Boolean) { strictTracking = v; sp.edit().putBoolean("strictTracking", v).apply(); Browser.applyEngineSettings() }
     fun useDarkSites(v: Boolean) { darkSites = v; sp.edit().putBoolean("darkSites", v).apply(); Browser.applyEngineSettings() }
 
+    fun useLockApp(v: Boolean) { lockApp = v; sp.edit().putBoolean("lockApp", v).apply() }
+    fun useLockPrivate(v: Boolean) { lockPrivate = v; sp.edit().putBoolean("lockPrivate", v).apply() }
+    fun useLockDelay(v: Int) { lockDelay = v; sp.edit().putInt("lockDelay", v).apply() }
     fun useShield(v: Boolean) { shield = v; sp.edit().putBoolean("shield", v).apply(); Shield.push() }
     fun setShieldOff(host: String, off: Boolean) { shieldOff = if (off) shieldOff + host else shieldOff - host; sp.edit().putStringSet("shieldOff", shieldOff).apply() }
     fun useBackgroundPlay(v: Boolean) { backgroundPlay = v; sp.edit().putBoolean("backgroundPlay", v).apply() }
@@ -78,24 +97,67 @@ object Prefs {
     private fun saveLinks() {
         val a = JSONArray()
         quickLinks.forEach { a.put(JSONObject().put("u", it.url).put("t", it.title)) }
-        sp.edit().putString("quickLinks", a.toString()).apply()
+        sp.edit().putString(Profiles.current.linksKey, a.toString()).apply()
     }
 }
 
 /** Bookmarks, history and the download list. Private tabs never write here. */
-class Store(context: Context) : SQLiteOpenHelper(context, "node.db", null, 1) {
+class Store(context: Context, name: String) : SQLiteOpenHelper(context, name, null, 2) {
     /** Every write goes through one thread, in order. */
     val io = Executors.newSingleThreadExecutor()
     val bookmarks = mutableStateListOf<Page>()
+    val notes = mutableStateListOf<Note>()
+    val workspaces = mutableStateListOf<Workspace>()
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(url TEXT PRIMARY KEY, title TEXT NOT NULL, visits INTEGER NOT NULL, time INTEGER NOT NULL)")
         db.execSQL("CREATE INDEX history_time ON history(time)")
         db.execSQL("CREATE TABLE bookmarks(url TEXT PRIMARY KEY, title TEXT NOT NULL, time INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE downloads(id INTEGER PRIMARY KEY, url TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, state TEXT NOT NULL, file TEXT, time INTEGER NOT NULL)")
+        addNotesAndWorkspaces(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    private fun addNotesAndWorkspaces(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, pinned INTEGER NOT NULL, time INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE workspaces(id INTEGER PRIMARY KEY, name TEXT NOT NULL, pages TEXT NOT NULL, selected INTEGER NOT NULL, time INTEGER NOT NULL)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { if (oldVersion < 2) addNotesAndWorkspaces(db) }
+
+    /** Finishes the writes that are waiting, then lets go of the file. */
+    fun shutDown(after: () -> Unit = {}) { io.execute { runCatching { close() }; after() }; io.shutdown() }
+
+    fun loadAll() {
+        loadBookmarks()
+        notes += query("SELECT id,title,body,pinned,time FROM notes ORDER BY pinned DESC, time DESC", emptyArray()) { c -> Note(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3) == 1, c.getLong(4)) }
+        workspaces += query("SELECT id,name,pages,selected,time FROM workspaces ORDER BY time DESC", emptyArray()) { c ->
+            Workspace(c.getLong(0), c.getString(1), readPages(c.getString(2)), c.getInt(3), c.getLong(4))
+        }.filter { it.pages.isNotEmpty() }
+    }
+
+    private fun readPages(json: String) = runCatching {
+        val a = JSONArray(json)
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> Page(o.getString("u"), o.optString("t")) } }.filter { Address.isWeb(it.url) }
+    }.getOrDefault(emptyList())
+
+    fun saveNote(n: Note) {
+        notes.removeAll { it.id == n.id }
+        notes += n
+        notes.sortWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.time })
+        write { it.insertWithOnConflict("notes", null, values("id" to n.id, "title" to n.title, "body" to n.body, "pinned" to (if (n.pinned) 1L else 0L), "time" to n.time), SQLiteDatabase.CONFLICT_REPLACE) }
+    }
+
+    fun removeNote(id: Long) { notes.removeAll { it.id == id }; write { it.delete("notes", "id=?", arrayOf(id.toString())) } }
+
+    fun saveWorkspace(w: Workspace) {
+        val at = workspaces.indexOfFirst { it.id == w.id }
+        if (at >= 0) workspaces[at] = w else { workspaces += w; workspaces.sortByDescending { it.time } }
+        val a = JSONArray()
+        w.pages.forEach { a.put(JSONObject().put("u", it.url).put("t", it.title)) }
+        write { it.insertWithOnConflict("workspaces", null, values("id" to w.id, "name" to w.name, "pages" to a.toString(), "selected" to w.selected.toLong(), "time" to w.time), SQLiteDatabase.CONFLICT_REPLACE) }
+    }
+
+    fun removeWorkspace(id: Long) { workspaces.removeAll { it.id == id }; write { it.delete("workspaces", "id=?", arrayOf(id.toString())) } }
 
     private fun write(block: (SQLiteDatabase) -> Unit) {
         io.execute { runCatching { block(writableDatabase) }.onFailure { android.util.Log.e("NodeBrowser", "store", it) } }

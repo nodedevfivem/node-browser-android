@@ -73,7 +73,9 @@ class Snack(val text: String, val action: String? = null, val onAction: () -> Un
 /** All open tabs and the engine behind them. Lives as long as the app's process. Main thread only. */
 object Browser {
     lateinit var app: Context; private set
-    lateinit var store: Store; private set
+    private val storeNow = mutableStateOf<Store?>(null)
+    /** The data of the profile in use. */
+    val store: Store get() = storeNow.value!!
     private var runtime: GeckoRuntime? = null
     private val main = Handler(Looper.getMainLooper())
 
@@ -93,9 +95,9 @@ object Browser {
         if (runtime != null) return
         app = context.applicationContext
         Prefs.load(app)
-        store = Store(app)
-        store.loadBookmarks()
+        storeNow.value = Store(app, Profiles.current.database).also { it.loadAll() }
         Downloads.load()
+        AppLock.coldStart()
         val blocking = ContentBlocking.Settings.Builder()
             .enhancedTrackingProtectionLevel(trackingLevel())
             .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
@@ -215,12 +217,21 @@ object Browser {
 
     fun closeAll(isPrivate: Boolean) {
         val going = tabs.filter { it.isPrivate == isPrivate }
+        val was = current
         tabs.removeAll(going)
+        if (isPrivate) AppLock.noPrivateTabs()
         prompts.removeAll { it.tab in going }
         going.forEach { endSession(it); Addons.forgetTab(it) }
         if (current in going) {
             current = null
             tabs.lastOrNull { !it.isPrivate }?.let(::select) ?: newTab()
+        }
+        if (!isPrivate && going.any { !it.isHome }) {
+            val home = store
+            val blank = current
+            snack = Snack("Tabs closed", "Undo") {
+                if (home === store) swapTabs(listOfNotNull(blank?.takeIf { it.isHome && !it.isPrivate && it in tabs }), going, was?.takeIf { it in going } ?: going.last())
+            }
         }
         saveSoon()
     }
@@ -244,6 +255,71 @@ object Browser {
         val url = Address.resolve(typed, Prefs.engine)
         load(url, tab)
         if (url == "https://$typed") current?.httpFallback = "http://$typed"
+    }
+
+    // ---------- profiles ----------
+
+    /** Leaves this profile completely and opens the other one where it was left. */
+    fun switchProfile(p: Profile): Boolean {
+        if (p.id == Profiles.current.id) return true
+        if (Downloads.active.isNotEmpty()) { snack = Snack("Wait for your downloads to finish, or cancel them first.", "View") { host?.showDownloads() }; return false }
+        Notes.close()
+        saveNow()
+        main.removeCallbacks(saver)
+        val old = tabs.toList()
+        current = null
+        tabs.clear(); prompts.clear(); context = null; atGate.clear()
+        old.forEach { endSession(it); Addons.forgetTab(it) }
+        AppLock.noPrivateTabs()
+        store.shutDown()
+        Profiles.use(p)
+        storeNow.value = Store(app, p.database).also { it.loadAll() }
+        Prefs.loadLinks()
+        Downloads.load()
+        restore()
+        return true
+    }
+
+    fun deleteProfile(p: Profile) {
+        if (p.isMain || p.id == Profiles.current.id) return
+        Profiles.forget(p)
+        runtime?.storageController?.clearDataForSessionContext(p.id)
+        store.io.execute { runCatching { app.deleteDatabase(p.database); AtomicFile(File(app.filesDir, p.tabsFile)).delete() } }
+        snack = Snack("${p.name} deleted")
+    }
+
+    // ---------- workspaces ----------
+
+    fun captureWorkspace(id: Long, name: String): Workspace {
+        val open = tabs.filter { !it.isPrivate && Address.isWeb(it.url) }.take(50)
+        return Workspace(id, name, open.map { Page(it.url, it.title) }, open.indexOf(current).coerceAtLeast(0), System.currentTimeMillis())
+    }
+
+    fun openWorkspace(w: Workspace, replace: Boolean) {
+        // Only the page in front loads now. The others load when you go to them.
+        val fresh = w.pages.map { Tab(nextId(), false, it.url, it.title) }
+        val front = fresh.getOrNull(w.selected) ?: fresh.firstOrNull() ?: return
+        if (replace) {
+            val old = tabs.filter { !it.isPrivate }
+            val was = current
+            swapTabs(old, fresh, front)
+            if (old.any { !it.isHome }) {
+                val home = store
+                snack = Snack("${w.name} opened", "Undo") { if (home === store) swapTabs(fresh, old, was?.takeIf { it in old } ?: old.last()) }
+            }
+        } else { tabs.addAll(fresh); select(front) }
+        saveSoon()
+    }
+
+    /** Takes these tabs away and puts others in their place. The ones taken away can come back as they were. */
+    private fun swapTabs(away: List<Tab>, come: List<Tab>, front: Tab) {
+        tabs.removeAll(away)
+        prompts.removeAll { it.tab in away }
+        away.forEach { endSession(it); Addons.forgetTab(it) }
+        tabs.addAll(0, come)
+        if (current in away || current == null) current = null
+        select(front)
+        saveSoon()
     }
 
     fun goHome(tab: Tab) {
@@ -286,7 +362,7 @@ object Browser {
         else if (!Prefs.backgroundPlay) { MediaHub.pause(); tab?.session?.setActive(false) }
         else if (MediaHub.tab !== tab) tab?.session?.setActive(false)
         this.visible = visible
-        if (!visible) saveNow()
+        if (!visible) { Notes.flush(); saveNow() }
     }
 
     private var visible = true
@@ -300,6 +376,7 @@ object Browser {
             GeckoSessionSettings.Builder()
                 .usePrivateMode(tab.isPrivate)
                 .useTrackingProtection(true)
+                .contextId(Profiles.current.engineContext)
                 .build(),
         )
         applyDesktop(session, tab.desktop)
@@ -543,12 +620,19 @@ object Browser {
         if (cookies) flags = flags or StorageController.ClearFlags.SITE_DATA or StorageController.ClearFlags.COOKIES or
             StorageController.ClearFlags.AUTH_SESSIONS or StorageController.ClearFlags.PERMISSIONS
         if (cache) flags = flags or StorageController.ClearFlags.ALL_CACHES
-        if (flags != 0L) runtime?.storageController?.clearData(flags)
+        val control = runtime?.storageController ?: return
+        val own = Profiles.current.engineContext
+        if (own == null) { if (flags != 0L) control.clearData(flags) }
+        else {
+            // The engine can empty one extra profile on its own, but only everything in it at once.
+            if (cookies) control.clearDataForSessionContext(own)
+            if (cache) control.clearData(StorageController.ClearFlags.ALL_CACHES)
+        }
     }
 
     // ---------- saving open tabs ----------
 
-    private val file by lazy { AtomicFile(File(app.filesDir, "tabs.json")) }
+    private fun tabsFile() = AtomicFile(File(app.filesDir, Profiles.current.tabsFile))
     private val saver = Runnable { saveNow() }
 
     fun saveSoon() { main.removeCallbacks(saver); main.postDelayed(saver, 3000) }
@@ -557,6 +641,7 @@ object Browser {
         main.removeCallbacks(saver)
         val open = tabs.filter { !it.isPrivate }.map { t -> Triple(t, t.url, t.title) }
         val selected = current?.id ?: 0
+        val file = tabsFile()
         store.io.execute {
             runCatching {
                 val list = JSONArray()
@@ -574,7 +659,7 @@ object Browser {
 
     private fun restore() {
         if (Prefs.restoreTabs) runCatching {
-            val saved = JSONObject(String(file.readFully()))
+            val saved = JSONObject(String(tabsFile().readFully()))
             val list = saved.getJSONArray("tabs")
             for (i in 0 until list.length()) {
                 val o = list.getJSONObject(i)

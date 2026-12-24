@@ -85,19 +85,36 @@ fun MenuSheet(a: MainActivity, tab: Tab?) {
             }
         }
     }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)) {
+        MenuTile("bookmark", "Bookmarks") { a.screen = Screen.Bookmarks }
+        MenuTile("history", "History") { a.screen = Screen.History }
+        MenuTile("download", "Downloads", Downloads.active.size) { a.screen = Screen.Downloads }
+        MenuTile("extensions", "Extensions") { a.screen = Screen.Extensions }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 8.dp)) {
+        MenuTile("note", "Notes") { a.screen = Screen.Notes }
+        MenuTile("layers", "Workspaces") { a.screen = Screen.Workspaces }
+        MenuTile(null, Profiles.current.name) { a.screen = Screen.Profiles }
+        MenuTile("settings", "Settings") { a.screen = Screen.Settings }
+    }
     SheetRow("plus", "New tab") { close(); Browser.newTab() }
     SheetRow("private", "New private tab") { close(); Browser.newTab(isPrivate = true) }
-    SheetRow("bookmark", "Bookmarks") { a.screen = Screen.Bookmarks }
-    SheetRow("history", "History") { a.screen = Screen.History }
-    val busy = Downloads.active.size
-    SheetRow("download", "Downloads", if (busy > 0) "$busy active" else null) { a.screen = Screen.Downloads }
-    SheetRow("extensions", "Extensions", if (Addons.list.isEmpty()) null else "${Addons.list.count { it.metaData.enabled }} on") { a.screen = Screen.Extensions }
     if (page) {
         SheetRow("shield", "NODE Shield", shieldNote(tab!!)) { a.screen = Screen.Site }
+        SheetRow("note", "Save page to Notes") { close(); a.savingPage = tab!!.url to tab.title }
         SheetRow("search", "Find in page") { close(); a.finding = true }
         SheetRow("desktop", "Desktop site", trailing = { NodeSwitch(tab!!.desktop, null) }) { close(); Browser.setDesktop(tab!!, !tab.desktop) }
     }
-    SheetRow("settings", "Settings") { a.screen = Screen.Settings }
+}
+
+@Composable
+private fun RowScope.MenuTile(icon: String?, label: String, count: Int = 0, onClick: () -> Unit) {
+    Column(Modifier.weight(1f).padding(4.dp).clip(RoundedCornerShape(16.dp)).background(T.card).clickable(onClick = onClick).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+            if (icon != null) NodeIcon(icon, null, tint = if (count > 0) T.accent else T.text) else Avatar(Profiles.current, 25.dp)
+        }
+        Text(if (count > 0) "$label $count" else label, color = T.soft, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 3.dp, end = 3.dp))
+    }
 }
 
 @Composable
@@ -150,7 +167,12 @@ fun TabsScreen(a: MainActivity) {
                 }
             }
         }
-        if (list.isEmpty()) Empty("private", "No private tabs", "Private tabs keep pages out of your history.", Modifier.weight(1f))
+        if (private && AppLock.privateLocked && list.isNotEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            NodeIcon("private", null, size = 42.dp, tint = t.soft)
+            Text("Private tabs are locked", color = t.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+            TextButton({ a.confirmIdentity("Unlock private tabs") { ok -> if (ok) AppLock.unlocked() } }) { Text("Unlock", color = t.accentText, fontSize = 16.sp) }
+        }
+        else if (list.isEmpty()) Empty("private", "No private tabs", "Private tabs keep pages out of your history.", Modifier.weight(1f))
         else LazyVerticalGrid(GridCells.Adaptive(158.dp), Modifier.weight(1f), grid, PaddingValues(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(list, key = { it.id }) { tab -> TabCard(tab, Modifier.animateItem()) { Browser.select(tab); close() } }
         }
@@ -210,7 +232,7 @@ internal fun PanelTop(title: String, a: MainActivity, action: String? = null, on
 }
 
 @Composable
-private fun Empty(icon: String, title: String, text: String, modifier: Modifier = Modifier) {
+internal fun Empty(icon: String, title: String, text: String, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(36.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         NodeIcon(icon, null, size = 42.dp, tint = T.soft)
         Spacer(Modifier.height(16.dp))
@@ -235,7 +257,7 @@ private fun PageRow(p: Page, removeLabel: String, onOpen: () -> Unit, onRemove: 
 }
 
 @Composable
-private fun SearchField(value: String, hint: String, onChange: (String) -> Unit) {
+internal fun SearchField(value: String, hint: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), singleLine = true, shape = RoundedCornerShape(16.dp),
         placeholder = { Text(hint) }, leadingIcon = { NodeIcon("search", null, size = 20.dp, tint = T.soft) }, colors = fieldColors(),
@@ -344,7 +366,7 @@ private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SettingRow(title: String, note: String? = null, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+internal fun SettingRow(title: String, note: String? = null, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 58.dp).padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, color = T.text, fontSize = 16.sp)
@@ -355,7 +377,7 @@ private fun SettingRow(title: String, note: String? = null, onClick: () -> Unit,
 }
 
 @Composable
-private fun Toggle(title: String, note: String?, on: Boolean, set: (Boolean) -> Unit) = SettingRow(title, note, { set(!on) }) { NodeSwitch(on, null) }
+internal fun Toggle(title: String, note: String?, on: Boolean, set: (Boolean) -> Unit) = SettingRow(title, note, { set(!on) }) { NodeSwitch(on, null) }
 
 @Composable
 fun SettingsScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
@@ -388,6 +410,10 @@ fun SettingsScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
         Group("Video and music") {
             Toggle("Keep playing in the background", "Sound goes on when you leave the app or turn off the screen", Prefs.backgroundPlay, Prefs::useBackgroundPlay)
             Toggle("Floating video", "Leaving a fullscreen video shrinks it to a small window", Prefs.floatingVideo, Prefs::useFloatingVideo)
+        }
+        Group("Lock and profiles") {
+            LockSettings(a)
+            SettingRow("Profiles", Profiles.current.name, { a.screen = Screen.Profiles }) { Avatar(Profiles.current, 30.dp) }
         }
         Group("Privacy") {
             Toggle("NODE Shield", if (Shield.replaced) "Resting while uBlock Origin does the blocking" else "Blocks ads and trackers", Prefs.shield, Prefs::useShield)
@@ -431,7 +457,7 @@ internal fun ChoiceRow(label: String, on: Boolean, box: Boolean, enabled: Boolea
 }
 
 @Composable
-private fun Field(value: String, label: String, secret: Boolean = false, uri: Boolean = false, onChange: (String) -> Unit) = OutlinedTextField(
+internal fun Field(value: String, label: String, secret: Boolean = false, uri: Boolean = false, onChange: (String) -> Unit) = OutlinedTextField(
     value, onChange, Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true, label = { Text(label) }, shape = RoundedCornerShape(14.dp), colors = fieldColors(),
     visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
     keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else if (uri) KeyboardType.Uri else KeyboardType.Text),
@@ -449,7 +475,7 @@ private fun ClearDialog(onClose: () -> Unit, onCleared: () -> Unit) {
         Browser.snack = Snack("Browsing data cleared")
     }) {
         ChoiceRow("History", history, true) { history = !history }
-        ChoiceRow("Cookies (signs you out of sites)", cookies, true) { cookies = !cookies }
+        ChoiceRow(if (Profiles.current.isMain && Profiles.list.size > 1) "Cookies (signs you out in every profile)" else "Cookies (signs you out of sites)", cookies, true) { cookies = !cookies }
         ChoiceRow("Cached pictures and files", cache, true) { cache = !cache }
     }
 }
