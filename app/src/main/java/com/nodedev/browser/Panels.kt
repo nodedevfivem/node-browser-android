@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -70,13 +71,29 @@ fun MenuSheet(a: MainActivity, tab: Tab?) {
         IconBtn("reload", "Reload page", enabled = page) { close(); tab?.session?.reload() }
     }
     Spacer(Modifier.height(8.dp))
+    val tools = Addons.list.filter { it.metaData.enabled && Addons.button(it, tab) != null && (tab?.isPrivate != true || it.metaData.allowedInPrivateBrowsing) }
+    if (tools.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        tools.forEach { e ->
+            val b = Addons.button(e, tab)
+            Row(
+                Modifier.clip(RoundedCornerShape(14.dp)).background(t.card).clickable(onClickLabel = "Open") { close(); Addons.press(e, tab) }.heightIn(min = 46.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AddonIcon(e.id, 22)
+                Text(e.metaData.name.orEmpty(), color = t.text, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                if (!b?.badgeText.isNullOrBlank()) Text(b!!.badgeText!!, color = t.accentText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 7.dp))
+            }
+        }
+    }
     SheetRow("plus", "New tab") { close(); Browser.newTab() }
     SheetRow("private", "New private tab") { close(); Browser.newTab(isPrivate = true) }
     SheetRow("bookmark", "Bookmarks") { a.screen = Screen.Bookmarks }
     SheetRow("history", "History") { a.screen = Screen.History }
     val busy = Downloads.active.size
     SheetRow("download", "Downloads", if (busy > 0) "$busy active" else null) { a.screen = Screen.Downloads }
+    SheetRow("extensions", "Extensions", if (Addons.list.isEmpty()) null else "${Addons.list.count { it.metaData.enabled }} on") { a.screen = Screen.Extensions }
     if (page) {
+        SheetRow("shield", "NODE Shield", shieldNote(tab!!)) { a.screen = Screen.Site }
         SheetRow("search", "Find in page") { close(); a.finding = true }
         SheetRow("desktop", "Desktop site", trailing = { NodeSwitch(tab!!.desktop, null) }) { close(); Browser.setDesktop(tab!!, !tab.desktop) }
     }
@@ -165,6 +182,7 @@ private fun TabCard(tab: Tab, modifier: Modifier, onOpen: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(tab.label, color = t.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (tab.playing) NodeIcon("volume", "Playing", size = 17.dp, tint = t.accent)
             IconBtn("close", "Close ${tab.label}", Modifier.size(42.dp), size = 18.dp, tint = t.soft) { Browser.close(tab) }
         }
         Box(Modifier.fillMaxWidth().height(170.dp).padding(horizontal = 6.dp).padding(bottom = 6.dp).clip(RoundedCornerShape(13.dp)).background(t.main), contentAlignment = Alignment.Center) {
@@ -182,7 +200,7 @@ private fun TabCard(tab: Tab, modifier: Modifier, onOpen: () -> Unit) {
 // ---------- lists ----------
 
 @Composable
-private fun PanelTop(title: String, a: MainActivity, action: String? = null, onAction: () -> Unit = {}) {
+internal fun PanelTop(title: String, a: MainActivity, action: String? = null, onAction: () -> Unit = {}) {
     BackHandler { a.screen = Screen.None }
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBtn("back", "Close $title") { a.screen = Screen.None }
@@ -367,12 +385,17 @@ fun SettingsScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
             Toggle("Reopen my tabs", "Brings back normal tabs when you open the app", Prefs.restoreTabs, Prefs::useRestoreTabs)
             SettingRow(if (a.isDefault) "NODE Browser is your default" else "Make NODE Browser my default", if (a.isDefault) null else "Links from other apps will open here", { if (!a.isDefault) a.becomeDefault() }) { if (a.isDefault) NodeIcon("check", null, tint = t.accent) }
         }
+        Group("Video and music") {
+            Toggle("Keep playing in the background", "Sound goes on when you leave the app or turn off the screen", Prefs.backgroundPlay, Prefs::useBackgroundPlay)
+            Toggle("Floating video", "Leaving a fullscreen video shrinks it to a small window", Prefs.floatingVideo, Prefs::useFloatingVideo)
+        }
         Group("Privacy") {
+            Toggle("NODE Shield", if (Shield.replaced) "Resting while uBlock Origin does the blocking" else "Blocks ads and trackers", Prefs.shield, Prefs::useShield)
             Toggle("Strict tracker blocking", "Blocks more trackers. Turn off if a site does not work", Prefs.strictTracking, Prefs::useStrictTracking)
             SettingRow("Clear browsing data", "History, cookies and saved files from sites", { clearing = true })
         }
         Text(
-            "NODE Browser ${BuildConfig.VERSION_NAME} by NODE Development\nFirefox engine ${BuildConfig.ENGINE_VERSION} (GeckoView, Mozilla Public License 2.0)",
+            "NODE Browser ${BuildConfig.VERSION_NAME} by NODE Development\nFirefox engine ${BuildConfig.ENGINE_VERSION} (GeckoView, Mozilla Public License 2.0)\nNODE Shield uses the Ghostery ad-blocking engine (MPL 2.0) with EasyList and EasyPrivacy (CC BY-SA 3.0)",
             color = t.soft, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp),
         )
     }
@@ -385,7 +408,7 @@ fun SettingsScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
 // ---------- dialogs ----------
 
 @Composable
-private fun NodeDialog(title: String, onClose: () -> Unit, ok: String? = null, onOk: () -> Unit = {}, cancel: String? = "Cancel", content: @Composable ColumnScope.() -> Unit) {
+internal fun NodeDialog(title: String, onClose: () -> Unit, ok: String? = null, onOk: () -> Unit = {}, cancel: String? = "Cancel", content: @Composable ColumnScope.() -> Unit) {
     AlertDialog(
         onDismissRequest = onClose, containerColor = T.bar, titleContentColor = T.text, textContentColor = T.soft, shape = RoundedCornerShape(24.dp),
         title = if (title.isBlank()) null else { { Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) } },
@@ -399,7 +422,7 @@ private fun NodeDialog(title: String, onClose: () -> Unit, ok: String? = null, o
 private fun Confirm(title: String, text: String, ok: String, onClose: () -> Unit, onOk: () -> Unit) = NodeDialog(title, onClose, ok, onOk) { Text(text, fontSize = 15.sp, lineHeight = 21.sp) }
 
 @Composable
-private fun ChoiceRow(label: String, on: Boolean, box: Boolean, enabled: Boolean = true, indent: Boolean = false, onClick: () -> Unit) {
+internal fun ChoiceRow(label: String, on: Boolean, box: Boolean, enabled: Boolean = true, indent: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(enabled, onClick = onClick).heightIn(min = 48.dp).padding(start = if (indent) 18.dp else 2.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = if (enabled) T.text else T.soft.copy(alpha = .5f), fontSize = 16.sp, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         if (box) Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = T.accent, checkmarkColor = Color(0xFF06101A)))

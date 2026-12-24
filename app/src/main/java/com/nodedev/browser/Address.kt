@@ -60,6 +60,9 @@ object Address {
         return rest.substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@').removePrefix("www.")
     }
 
+    /** What the address bar shows for this page. */
+    fun shown(url: String) = if (url.startsWith("moz-extension:")) "Extension page" else host(url)
+
     fun isWeb(url: String?) = url != null && (url.startsWith("http://", true) || url.startsWith("https://", true))
 }
 

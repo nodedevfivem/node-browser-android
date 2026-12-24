@@ -120,9 +120,12 @@ fun BrowserApp(activity: MainActivity) {
                 }
             }
 
+            if (activity.floating) return@Box // only the video fits in the small window
+
             SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (full) 12.dp else 70.dp))
 
             Sheet(screen == Screen.Menu, { activity.screen = Screen.None }) { MenuSheet(activity, tab) }
+            Sheet(screen == Screen.Site, { activity.screen = Screen.None }) { SiteSheet(activity, tab) }
             Browser.context.let { target ->
                 var last by remember { mutableStateOf(target) }
                 if (target != null) last = target
@@ -132,10 +135,18 @@ fun BrowserApp(activity: MainActivity) {
             FullPanel(screen == Screen.Bookmarks) { BookmarksScreen(activity) }
             FullPanel(screen == Screen.History) { HistoryScreen(activity) }
             FullPanel(screen == Screen.Downloads) { DownloadsScreen(activity) }
+            FullPanel(screen == Screen.Extensions) { ExtensionsScreen(activity) }
             FullPanel(screen == Screen.Settings) { SettingsScreen(activity) }
             AnimatedVisibility(screen == Screen.Address, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) { AddressScreen(activity, tab) }
 
             Browser.prompts.firstOrNull { it.tab === tab }?.let { p -> key(p) { PromptDialog(p) { Browser.prompts.remove(p) } } }
+
+            Addons.popup.let { p ->
+                var last by remember { mutableStateOf(p) }
+                if (p != null) last = p
+                FullPanel(p != null) { last?.let { AddonPopupPanel(it) } }
+            }
+            Addons.ask?.let { a -> key(a) { AddonAskDialog(a) } }
 
             if (activity.showIntro) Intro(activity::introDone)
         }
@@ -274,7 +285,7 @@ private fun AddressPill(activity: MainActivity, tab: Tab?, modifier: Modifier) {
     }
     Row(
         modifier.height(46.dp).clip(RoundedCornerShape(16.dp)).background(t.card).then(swipe)
-            .clickable(onClickLabel = "Edit address") { activity.screen = Screen.Address }.padding(start = 14.dp),
+            .clickable(onClickLabel = "Edit address") { activity.screen = Screen.Address }.padding(start = if (tab == null || tab.isHome) 14.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tab == null || tab.isHome) {
@@ -283,13 +294,17 @@ private fun AddressPill(activity: MainActivity, tab: Tab?, modifier: Modifier) {
             Text(if (tab?.isPrivate == true) "Search privately" else "Search or type address", color = t.soft, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 10.dp))
         } else {
             val web = Address.isWeb(tab.url)
-            NodeIcon(
-                if (tab.isPrivate) "private" else if (!web || tab.loading) "globe" else if (tab.secure) "lock" else "warning",
-                if (!web || tab.loading) null else if (tab.secure) "Secure connection" else "Not secure",
-                size = 18.dp, tint = if (web && !tab.loading && !tab.secure) Color(0xFFFFB454) else t.soft,
-            )
-            Spacer(Modifier.width(9.dp))
-            Text(Address.host(tab.url), color = t.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.size(width = 40.dp, height = 46.dp).clickable(web, onClickLabel = "About this site") { activity.screen = Screen.Site },
+                contentAlignment = Alignment.Center,
+            ) {
+                NodeIcon(
+                    if (tab.isPrivate) "private" else if (!web || tab.loading) "globe" else if (tab.secure) "lock" else "warning",
+                    if (!web || tab.loading) "Site details" else if (tab.secure) "Secure connection, site details" else "Not secure, site details",
+                    size = 18.dp, tint = if (web && !tab.loading && !tab.secure) Color(0xFFFFB454) else t.soft,
+                )
+            }
+            Text(Address.shown(tab.url), color = t.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             IconBtn(if (tab.loading) "close" else "reload", if (tab.loading) "Stop" else "Reload", size = 20.dp, tint = t.soft) {
                 if (tab.loading) tab.session?.stop() else tab.session?.reload() ?: Browser.select(tab)
             }

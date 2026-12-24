@@ -46,7 +46,7 @@ $A shell am set-debug-app --persistent $P
     { echo "== gpu $GPU"; timeout 40 adb shell debuggerd -b $GPU; } > shots/freeze-gpu.txt 2>&1
     { time timeout 30 adb exec-out screencap -p > shots/freeze-screen.png; } 2> shots/freeze-screen-time.txt
     break; fi; done ) & WATCH=$!
-timeout 420 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+timeout 800 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
 kill $PULL $WATCH
 $A pull /sdcard/Android/data/$P/files/shots/. shots/ || echo "::error::The emulator stopped answering"
 kill $LOG

@@ -26,6 +26,11 @@ object Prefs {
     var restoreTabs by mutableStateOf(true); private set
     var strictTracking by mutableStateOf(true); private set
     var darkSites by mutableStateOf(false); private set
+    var shield by mutableStateOf(true); private set
+    var shieldOff by mutableStateOf(emptySet<String>()); private set
+    var backgroundPlay by mutableStateOf(true); private set
+    var floatingVideo by mutableStateOf(true); private set
+    val addonsChecked get() = sp.getLong("addonsChecked", 0)
     val quickLinks = mutableStateListOf<Page>()
 
     fun load(c: Context) {
@@ -37,6 +42,10 @@ object Prefs {
         restoreTabs = sp.getBoolean("restoreTabs", true)
         strictTracking = sp.getBoolean("strictTracking", true)
         darkSites = sp.getBoolean("darkSites", false)
+        shield = sp.getBoolean("shield", true)
+        shieldOff = sp.getStringSet("shieldOff", emptySet())!!.toSet()
+        backgroundPlay = sp.getBoolean("backgroundPlay", true)
+        floatingVideo = sp.getBoolean("floatingVideo", true)
         val saved = sp.getString("quickLinks", null)
         quickLinks += if (saved == null) listOf(
             Page("https://www.google.com/", "Google"),
@@ -56,6 +65,12 @@ object Prefs {
     fun useRestoreTabs(v: Boolean) { restoreTabs = v; sp.edit().putBoolean("restoreTabs", v).apply() }
     fun useStrictTracking(v: Boolean) { strictTracking = v; sp.edit().putBoolean("strictTracking", v).apply(); Browser.applyEngineSettings() }
     fun useDarkSites(v: Boolean) { darkSites = v; sp.edit().putBoolean("darkSites", v).apply(); Browser.applyEngineSettings() }
+
+    fun useShield(v: Boolean) { shield = v; sp.edit().putBoolean("shield", v).apply(); Shield.push() }
+    fun setShieldOff(host: String, off: Boolean) { shieldOff = if (off) shieldOff + host else shieldOff - host; sp.edit().putStringSet("shieldOff", shieldOff).apply() }
+    fun useBackgroundPlay(v: Boolean) { backgroundPlay = v; sp.edit().putBoolean("backgroundPlay", v).apply() }
+    fun useFloatingVideo(v: Boolean) { floatingVideo = v; sp.edit().putBoolean("floatingVideo", v).apply(); Browser.host?.updateFloating() }
+    fun saveAddonsChecked(time: Long) { sp.edit().putLong("addonsChecked", time).apply() }
 
     fun addQuickLink(p: Page) { quickLinks += p; saveLinks() }
     fun replaceQuickLink(i: Int, p: Page) { if (i in quickLinks.indices) { quickLinks[i] = p; saveLinks() } }

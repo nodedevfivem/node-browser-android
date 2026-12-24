@@ -96,6 +96,9 @@ class WalkThrough {
                             when {
                                 path.startsWith("/file") -> send("application/octet-stream", big, "Content-Disposition: attachment; filename=\"node test.bin\"\r\n")
                                 path.startsWith("/broken") -> send("application/octet-stream", ByteArray(5000), "Content-Disposition: attachment; filename=\"broken.bin\"\r\n", 900_000)
+                                path.startsWith("/clip") -> send("video/webm", ins.context.assets.open("clip.webm").use { it.readBytes() })
+                                path.startsWith("/play") -> send("text/html", """$head<title>Player</title><h1>Player</h1><video id=v src=/clip.webm loop playsinline width=300></video><button onclick="v.play()">Play it</button><button onclick="v.requestFullscreen()">Go full</button><script>navigator.mediaSession.metadata=new MediaMetadata({title:'Test song',artist:'NODE'});navigator.mediaSession.setActionHandler('nexttrack',()=>{document.title='next pressed'});setInterval(()=>{if(!v.paused)document.title='at '+Math.floor(v.currentTime)},500)</script>""".toByteArray())
+                                path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="ad-banner" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
                                 path.startsWith("/two") -> send("text/html", "$head<title>Second page</title><h1>Second page</h1>".toByteArray())
                                 else -> send("text/html", """$head<title>Test site</title><h1>Test site</h1><a href=/two>Go to two</a><a href=/two target=_blank>Two in new tab</a><a href=/file>Get file</a><a href=/broken>Get broken file</a><button onclick="document.title='said '+confirm('Are you sure?')">Ask me</button><select onchange="document.title='picked '+value" aria-label=fruit><option>apple<option>mango</select>""".toByteArray())
                             }
@@ -238,6 +241,86 @@ class WalkThrough {
             ui { Browser.go("node browser android") }
             until("search", 45_000) { Browser.current!!.let { !it.loading && "google." in it.url } }
             pause(4000); shot("search")
+        }
+
+        step("15. NODE Shield blocks ads, and can be turned off for one site") {
+            until("shield awake") { Shield.ready }
+            visitNow("http://$site/ads"); pause(1500)
+            tap("Load an ad")
+            until("ad blocked and its box hidden") { Browser.current?.title == "ad blocked 0" }
+            until("counted") { Browser.current!!.blocked >= 1 }
+            find(By.desc("Not secure, site details")).click(); pause(900); shot("site-sheet")
+            tap("NODE Shield on this site"); pause(500); device.pressBack()
+            until("reloaded") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
+            tap("Load an ad")
+            until("ad allowed") { Browser.current?.title == "ad loaded 120" }
+            ui { Shield.setFor(Browser.current!!, true) }
+        }
+
+        step("16. Background sound, media buttons") {
+            visitNow("http://$site/play"); pause(1000)
+            tap("Play it")
+            until("playing") { MediaHub.playing && Browser.current!!.title.startsWith("at ") }
+            until("notification service") { MediaService.running != null }
+            pause(1200)
+            device.pressHome(); pause(3000)
+            val first = ui { Browser.current!!.title }
+            pause(4000)
+            assertTrue("sound stopped in the background: $first, ${ui { Browser.current!!.title }}", ui { Browser.current!!.title } != first && ui { MediaHub.playing })
+            device.openNotification(); pause(1500); shot("media-notification"); device.pressBack(); pause(500)
+            device.executeShellCommand("cmd media_session dispatch pause")
+            until("media button pauses") { !MediaHub.playing }
+            device.executeShellCommand("cmd media_session dispatch play")
+            until("media button plays") { MediaHub.playing }
+            device.executeShellCommand("cmd media_session dispatch next")
+            until("next") { Browser.current!!.title == "next pressed" || MediaHub.canNext }
+            app.startActivity(open); pause(1500)
+        }
+
+        step("17. Floating video") {
+            if (!ui { MediaHub.playing }) tap("Play it")
+            tap("Go full")
+            until("fullscreen") { Browser.current!!.fullScreen }
+            pause(2500); shot("fullscreen-video")
+            assertTrue("shape known", ui { Browser.current!!.videoWidth } > 0)
+            device.pressHome()
+            until("floats") { Browser.host!!.floating }
+            pause(2500); shot("floating"); assertTrue("still playing", ui { MediaHub.playing })
+            app.startActivity(open)
+            until("back to full size") { !Browser.host!!.floating }
+            pause(1500); device.pressBack()
+            until("left fullscreen") { !Browser.current!!.fullScreen }
+            pause(800); shot("after-fullscreen")
+            ui { Browser.goHome(Browser.current!!) }
+            until("sound ends with the page") { !MediaHub.playing && MediaService.running == null }
+        }
+
+        step("18. Extensions") {
+            ui { Browser.host!!.screen = Screen.Extensions }; pause(900); shot("extensions")
+            ui { Addons.install(Addons.picks[0]) }
+            find(By.text("Add uBlock Origin?"), 90_000); pause(400); shot("extension-question")
+            find(By.text("Add").clazz("android.widget.Button").enabled(true), 3000).click()
+            until("installed", 60_000) { Addons.list.any { it.id == Addons.picks[0].id && it.metaData.enabled } }
+            until("NODE Shield steps aside") { !Shield.on }
+            pause(1500); shot("extension-installed")
+            visitNow("http://$site/two")
+            until("its button", 60_000) { Addons.button(Addons.list.first(), Browser.current) != null }
+            tapIcon("Menu"); pause(900); shot("menu-extension")
+            tap("uBlock Origin")
+            until("popup") { Addons.popup != null }
+            pause(5000); shot("extension-popup")
+            device.pressBack()
+            until("popup closed") { Addons.popup == null }
+            ui { Addons.setOn(Addons.list.first(), false) }
+            until("off, NODE Shield is back") { !Addons.list.first().metaData.enabled && Shield.on }
+            ui { Addons.remove(Addons.list.first()) }
+            until("removed") { Addons.list.isEmpty() }
+        }
+
+        step("19. Fresh filters and YouTube") {
+            until("filters updated on the phone", 150_000) { Shield.updated }
+            ui { Browser.go("https://m.youtube.com/watch?v=jNQXAC9IVRw") }
+            pause(20_000); shot("youtube")
         }
 
         assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())

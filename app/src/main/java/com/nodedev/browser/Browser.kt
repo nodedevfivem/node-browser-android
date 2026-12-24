@@ -55,10 +55,15 @@ class Tab(val id: Long, val isPrivate: Boolean, url: String, title: String = "")
     var httpFallback: String? = null
     var lastCrash = 0L
     var lastUsed = 0L
-    var playing = false
+    var playing by mutableStateOf(false)
+    /** The engine's own number for this tab, and how much NODE Shield blocked on the page. */
+    var engineId = -1
+    var blocked by mutableIntStateOf(0)
+    var videoWidth = 0L
+    var videoHeight = 0L
 
     val isHome get() = url == Address.HOME
-    val label get() = if (isHome) "Start page" else title.ifBlank { Address.host(url) }
+    val label get() = if (isHome) "Start page" else title.ifBlank { Address.shown(url) }
 }
 
 class ContextTarget(val link: String?, val image: String?, val media: String?, val title: String?)
@@ -99,11 +104,28 @@ object Browser {
             app,
             GeckoRuntimeSettings.Builder()
                 .aboutConfigEnabled(false)
+                .extensionsProcessEnabled(true)
+                .extensionsWebAPIEnabled(true)
                 .contentBlocking(blocking)
                 .preferredColorScheme(colorScheme())
                 .build(),
         )
+        if (!Prefs.shield) gateOpen = true else main.postDelayed(::openGate, 2500)
+        Addons.start(runtime!!)
         restore()
+    }
+
+    fun later(ms: Long, block: () -> Unit) { main.postDelayed(block, ms) }
+
+    // The very first page waits until NODE Shield is awake, at most 2.5 seconds, while the intro plays.
+    private var gateOpen = false
+    private val atGate = LinkedHashSet<Tab>()
+
+    fun openGate() {
+        if (gateOpen) return
+        gateOpen = true
+        atGate.toList().forEach { if (it in tabs && it.session == null && !it.isHome) openSession(it) }
+        atGate.clear()
     }
 
     private fun trackingLevel() =
@@ -134,11 +156,11 @@ object Browser {
         val old = current
         if (old !== tab) {
             old?.session?.let { if (old.fullScreen) it.exitFullScreen() }
-            old?.session?.setActive(false)
+            old?.session?.let { if (MediaHub.tab !== old || !old.playing) it.setActive(false); Addons.activeTab(it, false) }
         }
         current = tab
         if (!tab.isHome && tab.session == null) openSession(tab)
-        tab.session?.setActive(true)
+        tab.session?.let { it.setActive(true); Addons.activeTab(it, true) }
         tab.lastUsed = SystemClock.elapsedRealtime()
         host?.onTabChanged(tab)
         rest(awakeLimit)
@@ -159,7 +181,7 @@ object Browser {
         for (t in awake.sortedBy { it.lastUsed }) {
             if (extra <= 0) break
             // Never the page in front, one that is playing, still loading, or waiting for an answer.
-            if (t === current || t.playing || t.loading || t.liveState == null || prompts.any { it.tab === t }) continue
+            if (t === current || t.playing || MediaHub.tab === t || t.loading || t.liveState == null || prompts.any { it.tab === t }) continue
             endSession(t)
             extra--
         }
@@ -178,6 +200,7 @@ object Browser {
         tabs.removeAt(index)
         prompts.removeAll { it.tab === tab }
         endSession(tab)
+        Addons.forgetTab(tab)
         if (current === tab) {
             val next = tabs.firstOrNull { it.id == tab.parentId }
                 ?: tabs.filter { it.isPrivate == tab.isPrivate }.let { same ->
@@ -194,7 +217,7 @@ object Browser {
         val going = tabs.filter { it.isPrivate == isPrivate }
         tabs.removeAll(going)
         prompts.removeAll { it.tab in going }
-        going.forEach(::endSession)
+        going.forEach { endSession(it); Addons.forgetTab(it) }
         if (current in going) {
             current = null
             tabs.lastOrNull { !it.isPrivate }?.let(::select) ?: newTab()
@@ -256,9 +279,18 @@ object Browser {
     }
 
     fun onAppVisible(visible: Boolean) {
-        current?.session?.setActive(visible)
+        val tab = current
+        if (visible) tab?.session?.setActive(true)
+        else if (MediaHub.tab == null || !MediaHub.playing) tab?.session?.setActive(false)
+        else if (!Prefs.backgroundPlay) { MediaHub.pause(); tab?.session?.setActive(false) }
+        else if (MediaHub.tab !== tab) tab?.session?.setActive(false)
+        this.visible = visible
         if (!visible) saveNow()
     }
+
+    private var visible = true
+
+    fun mediaEnded(tab: Tab) { if (tab !== current || !visible) tab.session?.setActive(false) }
 
     // ---------- pages ----------
 
@@ -276,15 +308,31 @@ object Browser {
         session.promptDelegate = PagePrompts(tab)
         session.permissionDelegate = PagePermissions(tab)
         session.mediaSessionDelegate = Media(tab)
+        Addons.attach(tab, session)
         return session
+    }
+
+    /** A tab that a page or an extension opens. The engine opens the returned session itself. */
+    fun sessionForNewTab(uri: String, parent: Tab?, isPrivate: Boolean, select: Boolean): GeckoSession {
+        val child = Tab(nextId(), isPrivate, uri.ifBlank { "about:blank" })
+        child.parentId = parent?.id ?: 0
+        child.desktop = parent?.desktop == true
+        val live = createSession(child)
+        child.session = live
+        val at = tabs.indexOf(parent)
+        tabs.add(if (at >= 0) at + 1 else tabs.size, child)
+        if (select) main.post { if (child in tabs) select(child) }
+        return live
     }
 
     private fun openSession(tab: Tab) {
         val rt = runtime ?: return
+        if (!gateOpen) { atGate += tab; return }
         val session = createSession(tab)
         session.open(rt)
         tab.session = session
         session.setActive(tab === current)
+        Addons.activeTab(session, tab === current)
         val state = tab.liveState ?: tab.savedState?.let { runCatching { GeckoSession.SessionState.fromString(it) }.getOrNull() }
         if (state != null) session.restoreState(state) else session.loadUri(tab.url)
         tab.savedState = null
@@ -292,8 +340,9 @@ object Browser {
 
     private fun endSession(tab: Tab) {
         val s = tab.session
+        MediaHub.onEnd(tab)
         tab.session = null
-        tab.playing = false
+        tab.engineId = -1; tab.blocked = 0
         tab.loading = false; tab.canBack = false; tab.canForward = false; tab.secure = false; tab.progress = 0
         if (tab.fullScreen) { tab.fullScreen = false; host?.setFullScreen(false) }
         // Closed a moment later, after the view has let go of it.
@@ -329,7 +378,7 @@ object Browser {
 
         override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
             tab.fullScreen = fullScreen
-            if (tab === current) host?.setFullScreen(fullScreen)
+            if (tab === current) { host?.setFullScreen(fullScreen); host?.updateFloating() }
         }
 
         override fun onCloseRequest(session: GeckoSession) = close(tab)
@@ -372,6 +421,10 @@ object Browser {
 
         override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
             val scheme = request.uri.substringBefore(':', "").lowercase()
+            if (scheme == "https" && request.uri.startsWith("https://addons.mozilla.org/", true) && request.uri.substringBefore('?').endsWith(".xpi", true)) {
+                Addons.install(request.uri, "This extension")
+                return GeckoResult.deny()
+            }
             if (scheme in setOf("http", "https", "about", "data", "blob", "javascript", "resource", "moz-extension")) return GeckoResult.allow()
             if (scheme == "file" || scheme == "content") return GeckoResult.deny()
             // tel:, mailto:, intent:, market: and other apps. Only after a real tap on the page.
@@ -380,15 +433,7 @@ object Browser {
         }
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
-            val child = Tab(nextId(), tab.isPrivate, uri.ifBlank { "about:blank" })
-            child.parentId = tab.id
-            child.desktop = tab.desktop
-            val live = createSession(child)
-            child.session = live // the engine opens this one itself
-            val at = tabs.indexOf(tab)
-            tabs.add(if (at >= 0) at + 1 else tabs.size, child)
-            main.post { if (child in tabs) select(child) }
-            return GeckoResult.fromValue(live)
+            return GeckoResult.fromValue(sessionForNewTab(uri, tab, tab.isPrivate, true))
         }
 
         override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
@@ -417,13 +462,19 @@ object Browser {
     }
 
     private class Media(val tab: Tab) : MediaSession.Delegate {
-        override fun onPlay(session: GeckoSession, mediaSession: MediaSession) { tab.playing = true }
-        override fun onPause(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false }
-        override fun onStop(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false }
-        override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false }
+        override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) = MediaHub.onMetadata(tab, meta)
+        override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) = MediaHub.onFeatures(tab, features)
+        override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) = MediaHub.onPosition(tab, state)
+        override fun onPlay(session: GeckoSession, mediaSession: MediaSession) = MediaHub.onPlay(tab, mediaSession)
+        override fun onPause(session: GeckoSession, mediaSession: MediaSession) = MediaHub.onPause(tab)
+        override fun onStop(session: GeckoSession, mediaSession: MediaSession) = MediaHub.onPause(tab)
+        override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) = MediaHub.onEnd(tab)
 
         override fun onFullscreen(session: GeckoSession, mediaSession: MediaSession, enabled: Boolean, meta: MediaSession.ElementMetadata?) {
+            tab.videoWidth = if (enabled) meta?.width ?: 0 else 0
+            tab.videoHeight = if (enabled) meta?.height ?: 0 else 0
             if (tab !== current) return
+            host?.updateFloating()
             host?.requestedOrientation = when {
                 !enabled -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 meta != null && meta.width > meta.height -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
