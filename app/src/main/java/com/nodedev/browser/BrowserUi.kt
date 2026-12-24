@@ -78,6 +78,7 @@ fun takeThumb() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BrowserApp(activity: MainActivity) {
     val t = T

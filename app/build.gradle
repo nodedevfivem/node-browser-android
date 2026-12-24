@@ -8,7 +8,9 @@ def geckoVersion = '162.0.20261218144139'
 
 android {
     namespace 'com.nodedev.browser'
-    compileSdk 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId 'com.nodedev.browser'
