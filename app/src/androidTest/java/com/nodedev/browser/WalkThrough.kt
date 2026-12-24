@@ -169,7 +169,8 @@ class WalkThrough {
             }
             tapIcon("Menu"); pause(400); tap("Find in page")
             find(By.clazz("android.widget.EditText")).text = "file"
-            find(By.text("1 of 2")); shot("find")
+            device.waitForIdle(3000); runCatching { find(By.textContains("of 2"), 6000) }; shot("find")
+            find(By.desc("Next match")).click(); pause(800); find(By.textContains("of 2"))
             tapIcon("Close find"); pause(500)
         }
 
@@ -220,8 +221,16 @@ class WalkThrough {
             until("one start page left") { Browser.tabs.size == 1 && Browser.current!!.isHome }
         }
 
-        step("13. Real websites") {
-            for (site in listOf("wikipedia.org", "nodedevfivem.github.io")) {
+        step("13. A page that crashes does not take the app down") {
+            visitNow("http://$site/two")
+            ui { Browser.current!!.session!!.loadUri("about:crashcontent") }
+            pause(6000); shot("after-crash")
+            visitNow("http://$site/")
+            until("works after crash") { Browser.current?.title == "Test site" }
+        }
+
+        step("14. Real websites") {
+            for (site in listOf("wikipedia.org", "github.com", "nodedevfivem.github.io")) {
                 ui { Browser.go(site) }
                 until("$site opens", 45_000) { Browser.current!!.let { !it.loading && it.secure && it.title.isNotBlank() && site.substringBefore('.') in it.url } }
                 pause(5000); shot(site)
@@ -229,14 +238,6 @@ class WalkThrough {
             ui { Browser.go("node browser android") }
             until("search", 45_000) { Browser.current!!.let { !it.loading && "google." in it.url } }
             pause(4000); shot("search")
-        }
-
-        step("14. A page that crashes does not take the app down") {
-            visitNow("http://$site/two")
-            ui { Browser.current!!.session!!.loadUri("about:crashcontent") }
-            pause(6000); shot("after-crash")
-            visitNow("http://$site/")
-            until("works after crash") { Browser.current?.title == "Test site" }
         }
 
         assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())

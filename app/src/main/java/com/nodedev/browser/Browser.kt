@@ -316,7 +316,11 @@ object Browser {
         main.post { if (tab === current && tab.session == null && !tab.isHome) openSession(tab) }
     }
 
+    private fun note(what: String) { if (BuildConfig.DEBUG) Log.i("NodeBrowser", "TIME $what") }
+
     private class Content(val tab: Tab) : GeckoSession.ContentDelegate {
+        override fun onFirstComposite(session: GeckoSession) = note("first composite")
+        override fun onFirstContentfulPaint(session: GeckoSession) = note("first paint ${tab.url}")
         override fun onTitleChange(session: GeckoSession, title: String?) {
             tab.title = title.orEmpty()
             if (!tab.isPrivate && Address.isWeb(tab.url) && !title.isNullOrBlank()) store.titled(tab.url, title)
@@ -400,9 +404,10 @@ object Browser {
     }
 
     private class Progress(val tab: Tab) : GeckoSession.ProgressDelegate {
-        override fun onPageStart(session: GeckoSession, url: String) { tab.loading = true; tab.progress = 5 }
+        override fun onPageStart(session: GeckoSession, url: String) { tab.loading = true; tab.progress = 5; note("start $url") }
         override fun onPageStop(session: GeckoSession, success: Boolean) { 
             tab.loading = false
+            note("stop ${tab.url}")
             if (success) tab.httpFallback = null
             main.postDelayed({ if (tab === current && tab.session === session && !tab.loading) takeThumb() }, 900)
         }

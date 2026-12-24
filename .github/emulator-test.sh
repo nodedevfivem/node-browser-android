@@ -28,6 +28,14 @@ $A uninstall $P
 # 2. The full walk through the app
 timeout 200 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
 timeout 100 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# The emulator's simulated graphics chip locks up on busy pages (seen in the traces), so the engine draws in software here.
+cat > gecko.yaml <<'Y'
+prefs:
+  gfx.webrender.software: true
+Y
+$A push gecko.yaml /data/local/tmp/$P-geckoview-config.yaml
+$A shell chmod 644 /data/local/tmp/$P-geckoview-config.yaml
+$A shell am set-debug-app --persistent $P
 ( while sleep 12; do timeout 20 adb pull /sdcard/Android/data/$P/files/shots/. shots/ >/dev/null 2>&1; done ) & PULL=$!
 # If the app freezes: is it the app, or the whole emulator? Record what every drawing thread waits for.
 ( while sleep 3; do if grep -q "FROZEN-NOW" full.txt; then
