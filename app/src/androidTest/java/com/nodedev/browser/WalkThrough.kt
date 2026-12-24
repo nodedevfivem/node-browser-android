@@ -518,7 +518,7 @@ class WalkThrough {
             type("2468"); until("unlocked") { !AppLock.locked }
             // Five wrong tries mean waiting, also after the app was closed
             device.pressHome(); pause(1000); app.startActivity(open); until("locked again") { AppLock.locked }; pause(900)
-            repeat(5) { type("0000"); pause(1200) }
+            repeat(5) { k -> type("0000"); until("try ${k + 1} counted") { app.getSharedPreferences("node", 0).getInt("tries-${Profiles.current.id}", 0) == k + 1 }; pause(2500) }
             find(By.textStartsWith("Too many wrong tries")); shot("too-many-tries")
             assertTrue(ui { Profiles.waitFor(Profiles.current) } in 1..30)
             // Forgotten: the profile goes, the others stay
@@ -528,6 +528,7 @@ class WalkThrough {
         }
 
         step("26. Bookmarks file") {
+            ui { AppLock.unlocked(); if (!Profiles.current.isMain) Browser.abandonProfile(Profiles.current) }
             val before = ui { Browser.store.bookmarks.toList() }
             ui { Browser.store.addBookmark("https://neorbit.test/a", "Rocket 🚀 & more") }
             ui { Browser.host!!.screen = Screen.Bookmarks }; pause(600); tap("Import/Export"); pause(600); shot("bookmark-file"); tap("Save as a file")

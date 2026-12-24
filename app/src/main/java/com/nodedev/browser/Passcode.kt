@@ -104,7 +104,9 @@ fun PasscodePad(a: MainActivity, p: Profile, title: String, onCancel: (() -> Uni
         Profiles.countTry(p)
         val typed = code
         scope.launch {
+            val begun = System.nanoTime()
             val ok = withContext(Dispatchers.Default) { Passcode.matches(sealed, typed) }
+            if (BuildConfig.DEBUG) android.util.Log.i("NodeBrowser", "PASSCODE checked in ${(System.nanoTime() - begun) / 1_000_000} ms")
             busy = false
             code = ""
             if (ok) { Profiles.clearTries(p); onOk() }

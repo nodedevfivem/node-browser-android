@@ -223,7 +223,7 @@ private fun ProfileDialog(a: MainActivity, old: Profile?, onClose: () -> Unit, o
         if (coded && changing) {
             Field(one, "New passcode", secret = true, digits = true) { one = it.filter { c -> c in '0'..'9' }.take(Passcode.MAX) }
             Field(two, "Same passcode again", secret = true, digits = true) { two = it.filter { c -> c in '0'..'9' }.take(Passcode.MAX) }
-            val note = problem ?: if (tried) "Type a passcode of ${Passcode.MIN} to ${Passcode.MAX} numbers, two times." else null
+            val note = problem ?: if (tried && !ready) "Type a passcode of ${Passcode.MIN} to ${Passcode.MAX} numbers, two times." else null
             Text(note ?: "Remember it well. A forgotten passcode cannot be reset.", color = if (note != null) red else T.soft, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
         }
         if (locked && coded) Text("Either one opens this profile.", color = T.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
