@@ -66,7 +66,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
 /** The one engine view. Kept here so the tab screen can take a small picture of the page. */
-private var engineView: GeckoView? = null
+internal var engineView: GeckoView? = null
 
 fun takeThumb() {
     val tab = Browser.current ?: return
