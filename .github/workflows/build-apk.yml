@@ -38,7 +38,7 @@ jobs:
       - name: Compile and unit tests
         run: |
           set -o pipefail
-          gradle :app:testReleaseUnitTest --no-daemon --continue 2>&1 | tee build.log || {
+          gradle :app:testDebugUnitTest --no-daemon --continue 2>&1 | tee build.log || {
             bash .github/show-errors.sh build.log
             exit 1
           }
