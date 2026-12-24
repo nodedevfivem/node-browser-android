@@ -1,0 +1,125 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Version
+        run: |
+          V="$(tr -d '[:space:]' < version.txt)"
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          if [[ "$V" == 0.* ]]; then echo "IS_TEST=true" >> "$GITHUB_ENV"; else echo "IS_TEST=false" >> "$GITHUB_ENV"; fi
+
+      # Compile errors are shown as annotations on the run page.
+      - name: Compile and unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testReleaseUnitTest --no-daemon --continue 2>&1 | tee build.log || {
+            grep -E "^e: |error:|What went wrong|^> |Could not|FAILED|AssertionError|ComparisonFailure" build.log | head -45 | cut -c1-900 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+            exit 1
+          }
+
+      - name: Signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The KEYSTORE_PASSWORD secret is missing"
+            exit 1
+          fi
+          # First run: create the permanent key, locked with the owner's password, and keep it in the repo
+          if [ ! -f signing/nodebrowser.p12 ]; then
+            mkdir -p signing
+            keytool -genkeypair -keystore signing/nodebrowser.p12 -storetype PKCS12 -alias nodebrowser \
+              -keyalg RSA -keysize 3072 -validity 10000 -storepass "$KEYSTORE_PASSWORD" \
+              -dname "CN=NODE Development, O=NODE Development, C=PH"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f signing/nodebrowser.p12
+            git commit -m "Add NODE Browser signing key (password-locked) [skip ci]"
+            git push origin HEAD:main
+          fi
+          echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/signing/nodebrowser.p12" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      # Opens the real app on an Android emulator, walks through it and takes pictures.
+      - name: Try the app on an emulator
+        id: emu
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: false
+          script: bash .github/emulator-test.sh
+
+      - name: Publish pictures of the test run
+        if: always() && steps.emu.outcome != 'skipped'
+        run: |
+          mkdir -p shots && cd shots && ls -la
+          git init -q -b test-pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Emulator pictures of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" test-pictures
+
+      - name: Rename APKs
+        run: |
+          O=app/build/outputs/apk/release
+          cp $O/app-arm64-v8a-release.apk "NODE-Browser.apk"
+          cp $O/app-armeabi-v7a-release.apk "NODE-Browser-older-phones.apk"
+          ls -la *.apk
+
+      # 0.x versions are test builds (marked pre-release); 1.0.0 and up are public releases.
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ env.IS_TEST == 'true' }}
+          make_latest: ${{ env.IS_TEST != 'true' }}
+          name: NODE Browser ${{ env.VERSION_NAME }}${{ env.IS_TEST == 'true' && ' (test build)' || '' }}
+          files: |
+            NODE-Browser.apk
+            NODE-Browser-older-phones.apk
+          body: |
+            NODE Browser for Android by NODE Development.
+
+            **NODE-Browser.apk** fits almost every phone from the last several years.
+            Use **NODE-Browser-older-phones.apk** only if the first one says it is not compatible.

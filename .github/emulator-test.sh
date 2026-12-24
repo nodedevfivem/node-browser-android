@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Runs inside the emulator step. Pictures land in shots/.
+mkdir -p shots
+adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb logcat -c
+adb shell am instrument -w com.nodedev.browser.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+adb pull /sdcard/Android/data/com.nodedev.browser/files/shots/. shots/ || true
+adb logcat -d | grep -E "AndroidRuntime|FATAL|NodeBrowser|Gecko.*(Error|crash)" | tail -120 > shots/log.txt
+if ! grep -q "^OK (" shots/result.txt; then
+  grep -E "Error|Exception|FAIL|at com.nodedev|Process crashed" shots/result.txt | head -20 | cut -c1-600 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+  exit 1
+fi
