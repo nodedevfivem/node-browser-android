@@ -40,7 +40,6 @@ import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
-private val warm = Color(0xFFFFB454)
 private val red = Color(0xFFFA6B83)
 
 // ---------- lock ----------

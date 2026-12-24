@@ -78,6 +78,9 @@ class WalkThrough {
     /** Types the phone's PIN into Android's own question. */
     private fun pin() { pause(2500); device.executeShellCommand("input text 1234"); pause(400); device.executeShellCommand("input keyevent 66"); pause(1500) }
 
+    /** Says no to Android's question. The first press may only close the keyboard. */
+    private fun cancel() { repeat(4) { if (device.findObject(By.text("Unlock")) == null) { device.pressBack(); pause(1300) } } }
+
     /** The address bar must sit above the phone's own buttons. */
     private fun barClear(where: String) {
         val inset = ui { androidx.core.view.ViewCompat.getRootWindowInsets(Browser.host!!.window.decorView)!!.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom }
@@ -372,6 +375,7 @@ class WalkThrough {
             ui { Browser.load("http://$site/who") }; until("still logged in") { Browser.current!!.title == "who=main" }
             val work = ui { Profiles.list.first { it.name == "Work" } }
             ui { assertTrue(Browser.switchProfile(work)) }; until("its tab too") { Browser.current!!.title == "who=work" }
+            visitNow("http://$site/two") // the other page would set its cookie again by itself
             ui { Browser.clearSiteData(true, false) }; pause(2500)
             ui { Browser.load("http://$site/who") }; until("cookies cleared here") { Browser.current!!.title == "nobody" }
             ui { assertTrue(Browser.switchProfile(Profiles.list.first { it.isMain })) }
@@ -383,8 +387,8 @@ class WalkThrough {
 
         step("21. Notes") {
             tapIcon("Menu"); pause(500); tap("Notes"); pause(700); shot("notes-empty"); tap("New note")
-            find(By.desc("Note")).text = "Buy milk and see www.example.com today."
-            find(By.desc("Title")).text = "Shopping"
+            find(By.text("Write here")); device.findObjects(By.clazz("android.widget.EditText"))[1].text = "Buy milk and see www.example.com today."
+            device.findObjects(By.clazz("android.widget.EditText"))[0].text = "Shopping"
             pause(1200); shot("note-editor")
             find(By.text("example.com")); ui { Notes.close() }; pause(500)
             find(By.text("Shopping"))
@@ -448,7 +452,7 @@ class WalkThrough {
             device.pressHome(); pause(1500); app.startActivity(open)
             until("locked on return") { AppLock.locked }
             pause(1800); shot("locked")
-            device.pressBack(); pause(1200) // cancel: stays locked, with a button
+            cancel() // stays locked, with a button
             assertTrue("cancel must not open it", ui { AppLock.locked })
             find(By.text("Neorbit is locked")); shot("locked-button")
             assertTrue("page readable behind the lock", device.findObject(By.text("Second page")) == null)
@@ -461,7 +465,7 @@ class WalkThrough {
             ui { Prefs.useLockApp(false); Prefs.useLockPrivate(true); Browser.newTab("http://$site/two", true) }; pause(1500)
             device.pressHome(); pause(1000); app.startActivity(open)
             until("private locked") { AppLock.privateLocked && !AppLock.locked }
-            pause(1500); device.pressBack(); pause(800); tap("Go to my normal tabs")
+            pause(1500); cancel(); shot("private-locked"); tap("Go to my normal tabs")
             until("normal tab") { !Browser.current!!.isPrivate && Browser.current!!.title == "Second page" }
             ui { Browser.closeAll(true) }; assertTrue(!ui { AppLock.privateLocked })
             // A locked profile
