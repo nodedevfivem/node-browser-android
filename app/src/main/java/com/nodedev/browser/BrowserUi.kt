@@ -45,6 +45,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -259,8 +261,9 @@ private fun SnackHost(modifier: Modifier) {
     if (s != null) last = s
     AnimatedVisibility(s != null, modifier, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
         val shown = last ?: return@AnimatedVisibility
-        Row(
-            Modifier.padding(horizontal = 14.dp).widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(T.line).padding(start = 18.dp, end = 6.dp).heightIn(min = 50.dp),
+        // A new message is a new thing on the screen, also for screen readers, which read it aloud.
+        key(shown) { Row(
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 14.dp).widthIn(max = 520.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(T.line).padding(start = 18.dp, end = 6.dp).heightIn(min = 50.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(shown.text, color = T.text, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 10.dp))
@@ -268,7 +271,7 @@ private fun SnackHost(modifier: Modifier) {
                 shown.action, color = T.accentText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { Browser.snack = null; shown.onAction() }.padding(14.dp),
             )
-        }
+        } }
     }
 }
 
