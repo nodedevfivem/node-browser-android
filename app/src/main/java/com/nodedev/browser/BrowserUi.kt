@@ -152,7 +152,7 @@ fun BrowserApp(activity: MainActivity) {
 
             // Above the panels, or nobody would see it there
             val panel = screen != Screen.None && screen != Screen.Menu && screen != Screen.Site
-            SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (full || panel) 12.dp else 70.dp))
+            SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (screen == Screen.Tabs) 88.dp else if (full || panel) 12.dp else 70.dp))
 
             Browser.prompts.firstOrNull { it.tab === tab }?.let { p -> key(p) { PromptDialog(p) { Browser.prompts.remove(p) } } }
 
