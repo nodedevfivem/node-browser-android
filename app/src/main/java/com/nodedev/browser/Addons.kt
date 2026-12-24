@@ -70,7 +70,7 @@ object Shield {
     private fun hear(m: JSONObject) {
         when (m.optString("type")) {
             "ready" -> { ready = true; updated = m.optString("source") == "updated"; push() }
-            "count" -> Browser.tabs.firstOrNull { it.engineId == m.optInt("tab", -2) }?.blocked = m.optInt("count")
+            "count" -> { if (BuildConfig.DEBUG) Log.i("NodeBrowser", "BLOCKED ${m.optInt("count")} ${m.optString("last")}"); Browser.tabs.firstOrNull { it.engineId == m.optInt("tab", -2) }?.blocked = m.optInt("count") }
             "applied" -> { applied = m.optInt("id"); Browser.openGate() }
         }
     }
@@ -81,10 +81,10 @@ object Shield {
         runCatching { p.postMessage(m) }
     }
 
-    fun offFor(url: String) = Address.host(url) in Prefs.shieldOff
+    fun offFor(url: String) = Address.site(url) in Prefs.shieldOff
 
     fun setFor(tab: Tab, active: Boolean) {
-        Prefs.setShieldOff(Address.host(tab.url), !active)
+        Prefs.setShieldOff(Address.site(tab.url), !active)
         push()
         tab.session?.reload()
     }

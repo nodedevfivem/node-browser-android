@@ -92,13 +92,16 @@ setInterval(update, 6 * 60 * 60 * 1000);
 
 // ---------- requests ----------
 
-function blocked(tabId) {
+let last = [];
+function blocked(tabId, url) {
   if (tabId < 0) return;
   tabOf(tabId).count++;
+  last.push(url.slice(0, 90));
   changed.add(tabId);
   reportTimer ||= setTimeout(() => {
     reportTimer = 0;
-    for (const id of changed) tell({ type: 'count', tab: id, count: tabOf(id).count });
+    for (const id of changed) tell({ type: 'count', tab: id, count: tabOf(id).count, last: last.join(' ') });
+    last = [];
     changed.clear();
   }, 700);
 }
@@ -111,7 +114,7 @@ function beforeRequest(details) {
   }
   if (!active(details.tabId)) return {};
   const answer = blocker.onBeforeRequest(browser, details);
-  if (answer.cancel || answer.redirectUrl) blocked(details.tabId);
+  if (answer.cancel || answer.redirectUrl) blocked(details.tabId, details.url);
   return answer;
 }
 

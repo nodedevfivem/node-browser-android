@@ -60,6 +60,12 @@ object Address {
         return rest.substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@').removePrefix("www.")
     }
 
+    /** The site without its port, which is how NODE Shield knows it. */
+    fun site(url: String): String {
+        val h = host(url).lowercase()
+        return if (h.startsWith("[")) h.substringBefore(']') + "]" else h.substringBefore(':')
+    }
+
     /** What the address bar shows for this page. */
     fun shown(url: String) = if (url.startsWith("moz-extension:")) "Extension page" else host(url)
 

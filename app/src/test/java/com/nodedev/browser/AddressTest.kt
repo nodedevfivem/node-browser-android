@@ -22,6 +22,9 @@ class AddressTest {
     }
 
     @Test fun hosts() {
+        assertEquals("192.168.1.5", Address.site("http://192.168.1.5:8080/x"))
+        assertEquals("youtube.com", Address.site("https://WWW.youtube.com/".lowercase()))
+        assertEquals("[::1]", Address.site("http://[::1]:80/"))
         assertEquals("youtube.com", Address.host("https://www.youtube.com/watch?v=1"))
         assertEquals("evil.com", Address.host("https://google.com@evil.com/"))
     }

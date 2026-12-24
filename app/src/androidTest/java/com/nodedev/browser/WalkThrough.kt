@@ -309,7 +309,7 @@ class WalkThrough {
             find(By.text("Cancel")).visibleBounds.centerY().let { y -> device.findObjects(By.text("Add")).first { kotlin.math.abs(it.visibleBounds.centerY() - y) < 20 }.click() }
             until("installed", 60_000) { Addons.list.any { it.id == Addons.picks[0].id && it.metaData.enabled } }
             until("NODE Shield steps aside") { !Shield.on }
-            pause(1500); shot("extension-installed")
+            pause(1500); shot("extension-installed"); ui { Browser.host!!.screen = Screen.None }
             visitNow("http://$site/two")
             until("its button", 60_000) { Addons.button(Addons.list.first(), Browser.current) != null }
             tapIcon("Menu"); pause(900); shot("menu-extension")
