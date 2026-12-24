@@ -92,6 +92,8 @@ class WalkThrough {
 
     private val big = ByteArray(3_000_000) { (it * 31).toByte() }
 
+    private val cookies = java.util.concurrent.CopyOnWriteArrayList<String>()
+
     private fun serve(): Int {
         val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         thread(isDaemon = true) {
@@ -100,7 +102,9 @@ class WalkThrough {
                 thread(isDaemon = true) {
                     runCatching {
                         s.use {
-                            val path = s.getInputStream().bufferedReader().readLine().orEmpty().split(' ').getOrElse(1) { "/" }
+                            val reader = s.getInputStream().bufferedReader()
+                            val path = reader.readLine().orEmpty().split(' ').getOrElse(1) { "/" }
+                            val cookie = generateSequence { reader.readLine()?.takeIf { it.isNotEmpty() } }.toList().firstOrNull { it.startsWith("cookie:", true) } ?: "no cookie"
                             val out = s.getOutputStream()
                             fun send(type: String, body: ByteArray, extra: String = "", length: Int = body.size) {
                                 out.write("HTTP/1.1 200 OK\r\nContent-Type: $type\r\nContent-Length: $length\r\n${extra}Connection: close\r\n\r\n".toByteArray()); out.write(body); out.flush()
@@ -112,6 +116,7 @@ class WalkThrough {
                                 path.startsWith("/clip") -> send("video/webm", ins.context.assets.open("clip.webm").use { it.readBytes() })
                                 path.startsWith("/play") -> send("text/html", """$head<title>Player</title><h1>Player</h1><video id=v src=/clip.webm loop playsinline width=300></video><button onclick="v.play()">Play it</button><button onclick="v.requestFullscreen()">Go full</button><script>navigator.mediaSession.metadata=new MediaMetadata({title:'Test song',artist:'NODE'});navigator.mediaSession.setActionHandler('nexttrack',()=>{document.title='next pressed'});setInterval(()=>{if(!v.paused)document.title='at '+Math.floor(v.currentTime)},500)</script>""".toByteArray())
                                 path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="sponsored-ads" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
+                                path.startsWith("/mine") -> { cookies += cookie; send("application/octet-stream", cookie.toByteArray(), "Content-Disposition: attachment; filename=\"mine.txt\"\r\n") }
                                 path.startsWith("/who") -> send("text/html", """$head<title>x</title><h1>Who</h1><script>if(location.search)document.cookie='who='+location.search.slice(1)+';max-age=99999;path=/';document.title=document.cookie||'nobody'</script>""".toByteArray())
                                 path.startsWith("/two") -> send("text/html", "$head<title>Second page</title><h1>Second page</h1>".toByteArray())
                                 else -> send("text/html", """$head<title>Test site</title><h1>Test site</h1><a href=/two>Go to two</a><a href=/two target=_blank>Two in new tab</a><a href=/file>Get file</a><a href=/broken>Get broken file</a><button onclick="document.title='said '+confirm('Are you sure?')">Ask me</button><select onchange="document.title='picked '+value" aria-label=fruit><option>apple<option>mango</select>""".toByteArray())
@@ -377,6 +382,8 @@ class WalkThrough {
             assertTrue("bookmarks leaked", ui { Browser.store.bookmarks.isEmpty() && Browser.store.notes.isEmpty() })
             ui { Browser.load("http://$site/who") }; until("no login from the other profile") { Browser.current!!.title == "nobody" }
             ui { Browser.load("http://$site/who?work") }; until("own login") { Browser.current!!.title == "who=work" }
+            ui { Browser.download("http://$site/mine", false) }; until("download without the other login") { cookies.size == 1 && Downloads.active.isEmpty() }
+            assertEquals("no cookie", cookies[0])
             ui { Prefs.addQuickLink(Page("https://example.com/", "OnlyWork")) }
             ui { Browser.host!!.screen = Screen.Profiles }; pause(800); shot("profiles")
             tap("Main")

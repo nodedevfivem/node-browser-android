@@ -604,7 +604,12 @@ object Browser {
         if (!Address.isWeb(url)) { snack = Snack("This item can't be downloaded directly."); return }
         runCatching {
             val request = WebRequest.Builder(url).apply { if (Address.isWeb(referrer)) referrer(referrer!!) }.build()
-            val flags = if (isPrivate) GeckoWebExecutor.FETCH_FLAGS_PRIVATE else GeckoWebExecutor.FETCH_FLAGS_NONE
+            val flags = when {
+                isPrivate -> GeckoWebExecutor.FETCH_FLAGS_PRIVATE
+                Profiles.current.isMain -> GeckoWebExecutor.FETCH_FLAGS_NONE
+                // The engine would send the main profile's logins here. No login at all is the honest choice.
+                else -> GeckoWebExecutor.FETCH_FLAGS_ANONYMOUS
+            }
             GeckoWebExecutor(rt).fetch(request, flags).accept(
                 { response ->
                     if (response == null || response.statusCode !in 200..299) snack = Snack("The website refused the download.")
