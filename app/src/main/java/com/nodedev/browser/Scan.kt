@@ -43,6 +43,9 @@ import java.util.concurrent.Executors
 
 /** Reads QR codes on the phone itself. No picture is kept, and nothing is sent anywhere. */
 object QrReader {
+    /** Pictures looked at, and how bright the last one was. For the tests. */
+    @Volatile var looked = 0
+    @Volatile var spread = 0
     private val hints = mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.CHARACTER_SET to "UTF-8", DecodeHintType.TRY_HARDER to true)
 
     fun read(gray: ByteArray, rowStride: Int, width: Int, height: Int): String? {
@@ -116,6 +119,11 @@ private fun Camera(a: MainActivity, onBroken: () -> Unit, onText: (String) -> Un
             val text = frame.use {
                 val plane = it.planes[0]
                 val gray = ByteArray(plane.buffer.remaining()).also(plane.buffer::get)
+                if (BuildConfig.DEBUG) {
+                    val some = (gray.indices step 997).map { i -> gray[i].toInt() and 255 }
+                    QrReader.spread = some.max() - some.min(); QrReader.looked++
+                    if (QrReader.looked % 20 == 1) android.util.Log.i("NodeBrowser", "CAMERA picture ${QrReader.looked}: ${it.width}x${it.height}, light from ${some.min()} to ${some.max()}")
+                }
                 // The last row may be cut short, and the reader wants complete rows.
                 val full = if (gray.size >= plane.rowStride * it.height) gray else gray.copyOf(plane.rowStride * it.height)
                 QrReader.read(full, plane.rowStride, it.width, it.height)

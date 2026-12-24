@@ -153,7 +153,8 @@ fun BrowserApp(activity: MainActivity) {
 
             // Above the panels, or nobody would see it there
             val panel = screen != Screen.None && screen != Screen.Menu && screen != Screen.Site
-            SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (screen == Screen.Tabs) 88.dp else if (full || panel) 12.dp else 70.dp))
+            // Not over the menu or the camera, where it would hide buttons and instructions
+            if (screen != Screen.Menu && screen != Screen.Site && screen != Screen.Scan) SnackHost(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = if (screen == Screen.Tabs) 88.dp else if (full || panel) 12.dp else 70.dp))
 
             Browser.prompts.firstOrNull { it.tab === tab }?.let { p -> key(p) { PromptDialog(p) { Browser.prompts.remove(p) } } }
 

@@ -556,7 +556,9 @@ class WalkThrough {
         step("27. QR scanner") {
             device.executeShellCommand("pm grant ${app.packageName} android.permission.CAMERA"); ui { Browser.closeAll(false) }
             tapIcon("Menu"); pause(600); device.swipe(500, device.displayHeight * 3 / 4, 500, device.displayHeight / 2, 20); pause(400); shot("menu-scan"); tap("Scan a QR code")
-            pause(5000); shot("scanner")
+            pause(6000); shot("scanner")
+            android.util.Log.i("NodeBrowser", "CAMERA looked at ${QrReader.looked}, spread ${QrReader.spread}")
+            assertTrue("no pictures from the camera", QrReader.looked > 5)
             assertTrue("camera did not start", device.findObject(By.text("The camera did not start")) == null)
             ui { Browser.host!!.scanned = "http://$site/two" }
             find(By.text("Open page")); shot("scan-found"); tap("Open page")
