@@ -367,7 +367,11 @@ object Browser {
 
     private class Progress(val tab: Tab) : GeckoSession.ProgressDelegate {
         override fun onPageStart(session: GeckoSession, url: String) { tab.loading = true; tab.progress = 5 }
-        override fun onPageStop(session: GeckoSession, success: Boolean) { tab.loading = false; if (success) tab.httpFallback = null }
+        override fun onPageStop(session: GeckoSession, success: Boolean) { 
+            tab.loading = false
+            if (success) tab.httpFallback = null
+            main.postDelayed({ if (tab === current && tab.session === session && !tab.loading) takeThumb() }, 900)
+        }
         override fun onProgressChange(session: GeckoSession, progress: Int) { tab.progress = progress }
         override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) { tab.secure = securityInfo.isSecure }
         override fun onSessionStateChange(session: GeckoSession, sessionState: GeckoSession.SessionState) { tab.liveState = sessionState; saveSoon() }

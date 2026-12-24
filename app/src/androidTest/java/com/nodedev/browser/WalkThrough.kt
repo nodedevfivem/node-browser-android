@@ -62,6 +62,8 @@ class WalkThrough {
         device.pressEnter()
     }
 
+    private fun visitNow(url: String) { ui { Browser.load(url) }; until(url) { Browser.current!!.let { !it.loading && it.title.isNotBlank() && it.url == url } } }
+
     private val big = ByteArray(3_000_000) { (it * 31).toByte() }
 
     private fun serve(): Int {
@@ -109,7 +111,7 @@ class WalkThrough {
         step("2. Open a page, follow a link, go back") {
             visit(site)
             until("page title") { Browser.current?.title == "Test site" }
-            pause(1500); shot("page")
+            pause(1500); shot("page"); pause(4000); shot("page-later")
             tap("Go to two")
             until("second page") { Browser.current?.title == "Second page" }
             device.pressBack()
@@ -120,7 +122,7 @@ class WalkThrough {
             tap("Ask me"); pause(600); shot("page-question")
             tap("OK")
             until("answer") { Browser.current?.title == "said true" }
-            find(By.clazz("android.widget.Spinner")).click(); pause(600); shot("choices")
+            find(By.text("Ask me")).visibleBounds.let { b -> device.click(b.left + 60, b.bottom + 104) }; pause(600); shot("choices")
             tap("mango")
             until("choice") { Browser.current?.title == "picked mango" }
         }
@@ -199,6 +201,25 @@ class WalkThrough {
             ui { Browser.host!!.screen = Screen.Tabs }; pause(1200); shot("many-tabs")
             ui { Browser.closeAll(false) }
             until("one start page left") { Browser.tabs.size == 1 && Browser.current!!.isHome }
+        }
+
+        step("13. Real websites") {
+            for (site in listOf("wikipedia.org", "youtube.com", "nodedevfivem.github.io")) {
+                ui { Browser.go(site) }
+                until("$site opens", 45_000) { Browser.current!!.let { !it.loading && it.secure && it.title.isNotBlank() && site.substringBefore('.') in it.url } }
+                pause(5000); shot(site)
+            }
+            ui { Browser.go("node browser android") }
+            until("search", 45_000) { Browser.current!!.let { !it.loading && "google." in it.url } }
+            pause(4000); shot("search")
+        }
+
+        step("14. A page that crashes does not take the app down") {
+            visitNow("http://$site/two")
+            ui { Browser.current!!.session!!.loadUri("about:crashcontent") }
+            pause(6000); shot("after-crash")
+            visitNow("http://$site/")
+            until("works after crash") { Browser.current?.title == "Test site" }
         }
 
         assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())

@@ -8,6 +8,11 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 sleep 25 # let the fresh emulator finish starting up
 adb logcat -c
 adb shell am instrument -w com.nodedev.browser.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+# Full close and reopen: the intro plays, then the last page comes back
+adb shell am force-stop com.nodedev.browser
+adb shell am start -W -n com.nodedev.browser/.MainActivity
+sleep 3; adb exec-out screencap -p > shots/90-reopen-intro.png
+sleep 14; adb exec-out screencap -p > shots/91-reopen-after.png
 adb pull /sdcard/Android/data/com.nodedev.browser/files/shots/. shots/ || true
 adb logcat -d | grep -E "AndroidRuntime|FATAL|NodeBrowser|Gecko.*(Error|crash)" | tail -120 > shots/log.txt
 if ! grep -q "^OK (" shots/result.txt; then
