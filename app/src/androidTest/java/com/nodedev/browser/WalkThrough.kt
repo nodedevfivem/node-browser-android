@@ -75,6 +75,9 @@ class WalkThrough {
         device.pressEnter()
     }
 
+    /** Types the phone's PIN into Android's own question. */
+    private fun pin() { pause(2500); device.executeShellCommand("input text 1234"); pause(400); device.executeShellCommand("input keyevent 66"); pause(1500) }
+
     /** The address bar must sit above the phone's own buttons. */
     private fun barClear(where: String) {
         val inset = ui { androidx.core.view.ViewCompat.getRootWindowInsets(Browser.host!!.window.decorView)!!.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom }
@@ -106,6 +109,7 @@ class WalkThrough {
                                 path.startsWith("/clip") -> send("video/webm", ins.context.assets.open("clip.webm").use { it.readBytes() })
                                 path.startsWith("/play") -> send("text/html", """$head<title>Player</title><h1>Player</h1><video id=v src=/clip.webm loop playsinline width=300></video><button onclick="v.play()">Play it</button><button onclick="v.requestFullscreen()">Go full</button><script>navigator.mediaSession.metadata=new MediaMetadata({title:'Test song',artist:'NODE'});navigator.mediaSession.setActionHandler('nexttrack',()=>{document.title='next pressed'});setInterval(()=>{if(!v.paused)document.title='at '+Math.floor(v.currentTime)},500)</script>""".toByteArray())
                                 path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="sponsored-ads" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
+                                path.startsWith("/who") -> send("text/html", """$head<title>x</title><h1>Who</h1><script>if(location.search)document.cookie='who='+location.search.slice(1)+';max-age=99999;path=/';document.title=document.cookie||'nobody'</script>""".toByteArray())
                                 path.startsWith("/two") -> send("text/html", "$head<title>Second page</title><h1>Second page</h1>".toByteArray())
                                 else -> send("text/html", """$head<title>Test site</title><h1>Test site</h1><a href=/two>Go to two</a><a href=/two target=_blank>Two in new tab</a><a href=/file>Get file</a><a href=/broken>Get broken file</a><button onclick="document.title='said '+confirm('Are you sure?')">Ask me</button><select onchange="document.title='picked '+value" aria-label=fruit><option>apple<option>mango</select>""".toByteArray())
                             }
@@ -346,6 +350,127 @@ class WalkThrough {
             until("filters updated on the phone", 150_000) { Shield.updated }
             ui { Browser.go("https://m.youtube.com/watch?v=jNQXAC9IVRw") }
             pause(20_000); shot("youtube")
+        }
+
+        step("20. Profiles keep everything apart") {
+            ui { Browser.closeAll(false); Browser.snack = null }
+            ui { Browser.load("http://$site/who?main") }; until("cookie") { Browser.current!!.title == "who=main" }
+            val marks = ui { Browser.store.bookmarks.size }
+            ui { Browser.store.addBookmark("http://$site/two", "Mine") }
+            tapIcon("Menu"); pause(700); shot("menu-tiles"); tap("Main"); pause(600)
+            tap("Add a profile"); find(By.clazz("android.widget.EditText")).text = "Work"; pause(400); shot("new-profile"); tap("Create")
+            until("in the new profile") { Profiles.current.name == "Work" && Browser.tabs.size == 1 && Browser.current!!.isHome }
+            assertTrue("bookmarks leaked", ui { Browser.store.bookmarks.isEmpty() && Browser.store.notes.isEmpty() })
+            ui { Browser.load("http://$site/who") }; until("no login from the other profile") { Browser.current!!.title == "nobody" }
+            ui { Browser.load("http://$site/who?work") }; until("own login") { Browser.current!!.title == "who=work" }
+            ui { Prefs.addQuickLink(Page("https://example.com/", "OnlyWork")) }
+            ui { Browser.host!!.screen = Screen.Profiles }; pause(800); shot("profiles")
+            tap("Main")
+            until("back, with its tab") { Profiles.current.isMain && Browser.current!!.title == "who=main" }
+            assertEquals(marks + 1, ui { Browser.store.bookmarks.size })
+            assertTrue("quick links leaked", ui { Prefs.quickLinks.none { it.title == "OnlyWork" } })
+            ui { Browser.load("http://$site/who") }; until("still logged in") { Browser.current!!.title == "who=main" }
+            val work = ui { Profiles.list.first { it.name == "Work" } }
+            ui { assertTrue(Browser.switchProfile(work)) }; until("its tab too") { Browser.current!!.title == "who=work" }
+            ui { Browser.clearSiteData(true, false) }; pause(2500)
+            ui { Browser.load("http://$site/who") }; until("cookies cleared here") { Browser.current!!.title == "nobody" }
+            ui { assertTrue(Browser.switchProfile(Profiles.list.first { it.isMain })) }
+            ui { Browser.load("http://$site/who") }; until("but not there") { Browser.current!!.title == "who=main" }
+            ui { Browser.deleteProfile(work) }; pause(800)
+            assertTrue("files left behind", !app.getDatabasePath(work.database).exists() && Profiles.list.size == 1)
+            ui { Browser.store.removeBookmark("http://$site/two") }
+        }
+
+        step("21. Notes") {
+            tapIcon("Menu"); pause(500); tap("Notes"); pause(700); shot("notes-empty"); tap("New note")
+            find(By.desc("Note")).text = "Buy milk and see www.example.com today."
+            find(By.desc("Title")).text = "Shopping"
+            pause(1200); shot("note-editor")
+            find(By.text("example.com")); ui { Notes.close() }; pause(500)
+            find(By.text("Shopping"))
+            // Really on the phone, not only on the screen
+            val copy = Store(app, "node.db"); ui { copy.loadAll() }
+            assertTrue("saved: ${copy.notes.toList()}", copy.notes.any { it.title == "Shopping" && it.body.startsWith("Buy milk") }); copy.close()
+            ui { Notes.addPage("http://$site/two", "Second page", Browser.store.notes.first()); Notes.addPage("http://$site/", "Test site", null) }
+            assertEquals(2, ui { Browser.store.notes.size })
+            assertTrue(ui { Browser.store.notes.first { it.title == "Shopping" }.body.endsWith("Second page\nhttp://$site/two") })
+            ui { Browser.store.saveNote(Browser.store.notes.first { it.title == "Shopping" }.copy(pinned = true)) }
+            pause(700); shot("notes"); assertEquals("Shopping", ui { Browser.store.notes.first().title })
+            tap("Test site"); pause(400); tapIcon("Delete note"); until("deleted") { Browser.store.notes.size == 1 }
+            tap("Undo"); until("back again") { Browser.store.notes.size == 2 }
+            ui { Browser.host!!.screen = Screen.None }; visitNow("http://$site/two")
+            tapIcon("Menu"); pause(500); tap("Save page to Notes"); pause(500); shot("save-to-note"); tap("New note")
+            until("page saved") { Browser.store.notes.size == 3 }
+        }
+
+        step("22. Workspaces") {
+            ui { Browser.closeAll(false) }; visitNow("http://$site/")
+            ui { Browser.newTab("http://$site/two") }; until("two") { Browser.current!!.title == "Second page" }
+            ui { Browser.newTab("http://$site/who") }; until("three") { Browser.current!!.title == "who=main" }
+            tapIcon("Menu"); pause(500); tap("Workspaces"); pause(700); tap("Save tabs")
+            find(By.clazz("android.widget.EditText")).text = "Morning"; pause(300); tap("Save")
+            until("saved") { Browser.store.workspaces.size == 1 && Browser.store.workspaces[0].pages.size == 3 }
+            tap("Morning"); pause(700); shot("workspaces"); ui { Browser.host!!.screen = Screen.None }; pause(400)
+            ui { Browser.closeAll(false) }; visitNow("http://$site/play")
+            ui { Browser.host!!.screen = Screen.Workspaces }; pause(600); tap("Open")
+            until("all three, the right one in front") { Browser.tabs.size == 3 && Browser.current!!.title == "who=main" }
+            assertEquals("only the front page loads", 1, ui { Browser.tabs.count { it.session != null } })
+            tap("Undo")
+            until("the old tab is back") { Browser.tabs.size == 1 && Browser.current!!.url.endsWith("/play") }
+            ui { Browser.openWorkspace(Browser.store.workspaces[0], false) }; until("added") { Browser.tabs.size == 4 }
+            ui { Browser.closeAll(false) }; pause(400); tap("Undo"); until("closing all can be undone") { Browser.tabs.size == 4 && Browser.current!!.title == "who=main" }
+            ui { Browser.closeAll(false) }
+        }
+
+        step("23. Data from version 0.3 survives the update") {
+            app.deleteDatabase("old-test.db")
+            app.openOrCreateDatabase("old-test.db", 0, null).use { d ->
+                d.execSQL("CREATE TABLE history(url TEXT PRIMARY KEY, title TEXT NOT NULL, visits INTEGER NOT NULL, time INTEGER NOT NULL)")
+                d.execSQL("CREATE TABLE bookmarks(url TEXT PRIMARY KEY, title TEXT NOT NULL, time INTEGER NOT NULL)")
+                d.execSQL("CREATE TABLE downloads(id INTEGER PRIMARY KEY, url TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, state TEXT NOT NULL, file TEXT, time INTEGER NOT NULL)")
+                d.execSQL("INSERT INTO bookmarks VALUES('https://a.com/','A',1)"); d.version = 1
+            }
+            val old = Store(app, "old-test.db"); ui { old.loadAll(); old.saveNote(Note(5, "t", "b", false, 1)) }; pause(500)
+            assertEquals(1, old.bookmarks.size); old.close()
+            val again = Store(app, "old-test.db"); ui { again.loadAll() }; assertEquals(1, again.notes.size); again.close(); app.deleteDatabase("old-test.db")
+        }
+
+        step("24. Lock") {
+            // Without a phone lock there is nothing to check against, so it explains that
+            ui { Browser.host!!.screen = Screen.Settings }; pause(600)
+            repeat(4) { if (device.findObject(By.text("Lock Neorbit")) == null) { device.swipe(500, device.displayHeight * 3 / 4, 500, device.displayHeight / 3, 30); pause(700) } }
+            tap("Lock Neorbit"); pause(600); assertTrue(!ui { Prefs.lockApp }); shot("no-phone-lock")
+            device.executeShellCommand("locksettings set-pin 1234"); pause(1500)
+            tap("Lock Neorbit"); pause(1500); shot("pin-question"); pin()
+            until("lock is on") { Prefs.lockApp }
+            pause(400); shot("lock-settings")
+            ui { Browser.host!!.screen = Screen.None }; visitNow("http://$site/two")
+            device.pressHome(); pause(1500); app.startActivity(open)
+            until("locked on return") { AppLock.locked }
+            pause(1800); shot("locked")
+            device.pressBack(); pause(1200) // cancel: stays locked, with a button
+            assertTrue("cancel must not open it", ui { AppLock.locked })
+            find(By.text("Neorbit is locked")); shot("locked-button")
+            assertTrue("page readable behind the lock", device.findObject(By.text("Second page")) == null)
+            tap("Unlock"); pin(); until("unlocked") { !AppLock.locked }
+            assertEquals("Second page", ui { Browser.current!!.title })
+            // A minute's grace
+            ui { Prefs.useLockDelay(60) }; device.pressHome(); pause(1000); app.startActivity(open); pause(1200)
+            assertTrue("locked too early", !ui { AppLock.locked }); ui { Prefs.useLockDelay(0) }
+            // Private tabs only
+            ui { Prefs.useLockApp(false); Prefs.useLockPrivate(true); Browser.newTab("http://$site/two", true) }; pause(1500)
+            device.pressHome(); pause(1000); app.startActivity(open)
+            until("private locked") { AppLock.privateLocked && !AppLock.locked }
+            pause(1500); device.pressBack(); pause(800); tap("Go to my normal tabs")
+            until("normal tab") { !Browser.current!!.isPrivate && Browser.current!!.title == "Second page" }
+            ui { Browser.closeAll(true) }; assertTrue(!ui { AppLock.privateLocked })
+            // A locked profile
+            val p = ui { Profiles.add("Secret", 2, true) }
+            ui { Browser.host!!.screen = Screen.Profiles }; pause(600); tap("Secret"); pin()
+            until("inside") { Profiles.current.id == p.id }
+            device.pressHome(); pause(1000); app.startActivity(open); until("locks by itself") { AppLock.locked }; pin(); until("open") { !AppLock.locked }
+            ui { Browser.switchProfile(Profiles.list.first { it.isMain }); Browser.deleteProfile(p); Prefs.useLockPrivate(false); Prefs.useLockApp(true) }
+            pause(1500)
         }
 
         assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())

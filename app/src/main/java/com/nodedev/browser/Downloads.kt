@@ -62,6 +62,7 @@ object Downloads {
     val active get() = items.filter { it.state == DownloadState.Running }
 
     fun load() {
+        items.clear()
         items += Browser.store.loadDownloads()
         // Left over from a closed app: they cannot continue, so tidy up and offer a retry.
         items.filter { it.state == DownloadState.Running }.forEach {

@@ -268,7 +268,7 @@ object Browser {
         main.removeCallbacks(saver)
         val old = tabs.toList()
         current = null
-        tabs.clear(); prompts.clear(); context = null; atGate.clear()
+        tabs.clear(); prompts.clear(); context = null; snack = null; atGate.clear()
         old.forEach { endSession(it); Addons.forgetTab(it) }
         AppLock.noPrivateTabs()
         store.shutDown()
@@ -625,7 +625,14 @@ object Browser {
         if (own == null) { if (flags != 0L) control.clearData(flags) }
         else {
             // The engine can empty one extra profile on its own, but only everything in it at once.
-            if (cookies) control.clearDataForSessionContext(own)
+            // Its pages must be closed for that, so they sleep for a moment.
+            if (cookies) {
+                tabs.filter { it.session != null && !it.isPrivate }.forEach(::endSession)
+                main.postDelayed({
+                    control.clearDataForSessionContext(own)
+                    current?.let { if (!it.isHome && it.session == null) openSession(it) }
+                }, 500)
+            }
             if (cache) control.clearData(StorageController.ClearFlags.ALL_CACHES)
         }
     }

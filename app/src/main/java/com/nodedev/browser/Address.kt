@@ -4,6 +4,11 @@ import java.net.URLEncoder
 
 /** Turns what was typed into an address or a search. Plain Kotlin, so it can be unit tested. */
 object Address {
+    private val link = Regex("""(?<![\w@])(?:https?://|www\.)[^\s<>"'\[\]{}]+""", RegexOption.IGNORE_CASE)
+
+    fun links(text: String): List<String> = link.findAll(text).map { it.value.trimEnd('.', ',', ';', ':', '!', '?', ')') }
+        .map { if (it.startsWith("www.", true)) "https://$it" else it }.filter { Address.toUrl(it) != null }.distinct().take(12).toList()
+
     const val HOME = "node:home"
 
     class Engine(val id: String, val name: String, val query: String)

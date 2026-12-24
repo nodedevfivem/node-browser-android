@@ -74,7 +74,7 @@ fun LockCover(a: MainActivity, onlyPrivate: Boolean) {
 @Composable
 fun ColumnScope.LockSettings(a: MainActivity) {
     var delays by remember { mutableStateOf(false) }
-    val change = { title: String, act: () -> Unit ->
+    fun change(title: String, act: () -> Unit) {
         if (!a.getSystemService(KeyguardManager::class.java).isDeviceSecure) Browser.snack = Snack("First set a fingerprint, PIN or pattern in your phone's own settings.")
         else a.confirmIdentity(title) { ok -> if (ok) act() }
     }
@@ -105,13 +105,11 @@ fun ProfilesScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
     var removing by remember { mutableStateOf<Profile?>(null) }
     var switching by remember { mutableStateOf<Profile?>(null) }
 
-    val enter = { p: Profile ->
-        val go = { if (Browser.switchProfile(p)) { a.screen = Screen.None; a.updateSecure(); Browser.snack = Snack("You are now in ${p.name}") } }
-        if (p.locked) a.confirmIdentity("Open ${p.name}") { ok -> if (ok) go() } else go()
-    }
-    val choose = { p: Profile -> if (Browser.tabs.any { it.isPrivate }) switching = p else enter(p) }
-    /** Changing a locked profile needs the same proof as opening it. */
-    val guarded = { p: Profile, act: () -> Unit -> if (p.locked) a.confirmIdentity("Change ${p.name}") { ok -> if (ok) act() } else act() }
+    fun go(p: Profile) { if (Browser.switchProfile(p)) { a.screen = Screen.None; a.updateSecure(); Browser.snack = Snack("You are now in ${p.name}") } }
+    fun enter(p: Profile) { if (p.locked) a.confirmIdentity("Open ${p.name}") { ok -> if (ok) go(p) } else go(p) }
+    fun choose(p: Profile) { if (Browser.tabs.any { it.isPrivate }) switching = p else enter(p) }
+    // Changing a locked profile needs the same proof as opening it.
+    fun guarded(p: Profile, act: () -> Unit) { if (p.locked) a.confirmIdentity("Change ${p.name}") { ok -> if (ok) act() } else act() }
 
     PanelTop("Profiles", a)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -243,7 +241,7 @@ private fun NoteEditor(a: MainActivity, n: Note) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             decorationBox = { field -> Box(Modifier.fillMaxSize()) { if (n.body.isEmpty()) Text("Write here", color = t.soft.copy(alpha = .6f), fontSize = 16.sp); field() } },
         )
-        val links = remember(n.body) { Notes.links(n.body) }
+        val links = remember(n.body) { Address.links(n.body) }
         if (links.isNotEmpty()) LazyColumn(Modifier.fillMaxWidth().heightIn(max = 170.dp).background(t.bar)) {
             items(links) { url ->
                 Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open link") { Notes.close(); a.screen = Screen.None; Browser.newTab(url) }.padding(horizontal = 22.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -47,7 +47,15 @@ $A shell am set-debug-app --persistent $P
     { echo "== gpu $GPU"; timeout 40 adb shell debuggerd -b $GPU; } > shots/freeze-gpu.txt 2>&1
     { time timeout 30 adb exec-out screencap -p > shots/freeze-screen.png; } 2> shots/freeze-screen-time.txt
     break; fi; done ) & WATCH=$!
-timeout 800 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+timeout 1300 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+# Closed completely with the lock on: intro first, then the question, and nothing opens without the PIN
+$A shell am force-stop $P
+$A shell am start -W -n $P/.MainActivity
+sleep 3; $A exec-out screencap -p > shots/90-lock-cold-intro.png
+sleep 11; $A exec-out screencap -p > shots/91-lock-cold-question.png
+$A shell input text 1234; $A shell input keyevent 66
+sleep 8; $A exec-out screencap -p > shots/92-lock-cold-open.png
+$A shell locksettings clear --old 1234
 kill $PULL $WATCH
 $A pull /sdcard/Android/data/$P/files/shots/. shots/ || echo "::error::The emulator stopped answering"
 kill $LOG

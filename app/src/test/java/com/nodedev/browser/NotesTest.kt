@@ -5,8 +5,8 @@ import org.junit.Test
 
 class NotesTest {
     @Test fun findsLinks() {
-        assertEquals(listOf("https://a.com/x", "https://www.b.org", "http://c.net/?q=1"), Notes.links("See https://a.com/x, www.b.org. and (http://c.net/?q=1) or me@www.mail.com https://a.com/x"))
-        assertEquals(emptyList<String>(), Notes.links("no links, just text. http:// and www."))
+        assertEquals(listOf("https://a.com/x", "https://www.b.org", "http://c.net/?q=1"), Address.links("See https://a.com/x, www.b.org. and (http://c.net/?q=1) or me@www.mail.com https://a.com/x"))
+        assertEquals(emptyList<String>(), Address.links("no links, just text. http:// and www."))
     }
 
     @Test fun namesNotes() {

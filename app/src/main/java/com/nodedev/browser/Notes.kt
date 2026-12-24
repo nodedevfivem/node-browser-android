@@ -71,9 +71,4 @@ object Notes {
         Browser.store.saveNote(n)
         Browser.snack = Snack(if (old == null) "Saved to a new note" else "Added to ${old.label.take(30)}", "Open") { edit(n); Browser.host?.screen = Screen.Notes }
     }
-
-    private val link = Regex("""(?<![\w@])(?:https?://|www\.)[^\s<>"'\[\]{}]+""", RegexOption.IGNORE_CASE)
-
-    fun links(text: String): List<String> = link.findAll(text).map { it.value.trimEnd('.', ',', ';', ':', '!', '?', ')') }
-        .map { if (it.startsWith("www.", true)) "https://$it" else it }.filter { Address.toUrl(it) != null }.distinct().take(12).toList()
 }

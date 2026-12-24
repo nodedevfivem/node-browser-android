@@ -160,7 +160,8 @@ class Store(context: Context, name: String) : SQLiteOpenHelper(context, name, nu
     fun removeWorkspace(id: Long) { workspaces.removeAll { it.id == id }; write { it.delete("workspaces", "id=?", arrayOf(id.toString())) } }
 
     private fun write(block: (SQLiteDatabase) -> Unit) {
-        io.execute { runCatching { block(writableDatabase) }.onFailure { android.util.Log.e("NodeBrowser", "store", it) } }
+        // Refused only when this profile was just left, and then there is nothing left to say.
+        runCatching { io.execute { runCatching { block(writableDatabase) }.onFailure { android.util.Log.e("NodeBrowser", "store", it) } } }
     }
 
     fun loadBookmarks() {
