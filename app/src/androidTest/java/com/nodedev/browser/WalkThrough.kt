@@ -180,6 +180,7 @@ class WalkThrough {
             logIn(site, "first time")
             visit("$site/login"); until("typed address") { Browser.current?.title == "Login" }; pause(500)
             logIn(site, "after the address bar", fresh = false)
+            visitNow("http://$site/")
         }
 
         step("3. Page questions") {
