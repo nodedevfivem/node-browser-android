@@ -60,7 +60,6 @@ class Tab(val id: Long, val isPrivate: Boolean, url: String, title: String = "")
     var engineId = -1
     var blocked by mutableIntStateOf(0)
     var videoWidth = 0L
-    var trackerRule: GeckoSession.PermissionDelegate.ContentPermission? = null
     var videoHeight = 0L
 
     val isHome get() = url == Address.HOME
@@ -232,6 +231,7 @@ object Browser {
         tab.httpFallback = null
         tab.savedState = null
         val live = tab.session
+        if (live == null) tab.liveState = null // open this address, not where the tab was before
         tab.url = url
         if (live == null) openSession(tab) else { live.loadUri(url); live.setActive(tab === current) }
     }
@@ -303,6 +303,7 @@ object Browser {
                 .build(),
         )
         applyDesktop(session, tab.desktop)
+        session.settings.setUseTrackingProtection(!Shield.offFor(tab.url))
         session.contentDelegate = Content(tab)
         session.navigationDelegate = Navigation(tab)
         session.progressDelegate = Progress(tab)
@@ -375,6 +376,7 @@ object Browser {
         override fun onFirstComposite(session: GeckoSession) = note("first composite")
         override fun onFirstContentfulPaint(session: GeckoSession) = note("first paint ${tab.url}")
         override fun onTitleChange(session: GeckoSession, title: String?) {
+            if (tab.session !== session) return
             tab.title = title.orEmpty()
             if (!tab.isPrivate && Address.isWeb(tab.url) && !title.isNullOrBlank()) store.titled(tab.url, title)
             saveSoon()
@@ -413,7 +415,6 @@ object Browser {
         ) {
             if (tab.session !== session || url == null) return
             if (url == "about:blank" && Address.isWeb(tab.url)) return // the empty page every tab starts with
-            tab.trackerRule = perms.firstOrNull { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
             val changed = tab.url != url
             tab.url = url
             if (changed) tab.title = ""
@@ -421,10 +422,12 @@ object Browser {
             saveSoon()
         }
 
-        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { tab.canBack = canGoBack }
-        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) { tab.canForward = canGoForward }
+        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { if (tab.session === session) tab.canBack = canGoBack }
+        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) { if (tab.session === session) tab.canForward = canGoForward }
 
         override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny>? {
+            // The engine has a tracker blocker of its own. One switch per site controls both.
+            if (Address.isWeb(request.uri)) session.settings.setUseTrackingProtection(!Shield.offFor(request.uri))
             val scheme = request.uri.substringBefore(':', "").lowercase()
             if (scheme == "https" && request.uri.startsWith("https://addons.mozilla.org/", true) && request.uri.substringBefore('?').endsWith(".xpi", true)) {
                 Addons.install(request.uri, "This extension")
@@ -454,16 +457,21 @@ object Browser {
     }
 
     private class Progress(val tab: Tab) : GeckoSession.ProgressDelegate {
-        override fun onPageStart(session: GeckoSession, url: String) { tab.loading = true; tab.progress = 5; note("start $url") }
+        override fun onPageStart(session: GeckoSession, url: String) { if (tab.session !== session) return; tab.loading = true; tab.progress = 5; note("start $url") }
         override fun onPageStop(session: GeckoSession, success: Boolean) { 
+            if (tab.session !== session) return
             tab.loading = false
             note("stop ${tab.url}")
             if (success) tab.httpFallback = null
             main.postDelayed({ if (tab === current && tab.session === session && !tab.loading) takeThumb() }, 900)
         }
-        override fun onProgressChange(session: GeckoSession, progress: Int) { tab.progress = progress }
-        override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) { tab.secure = securityInfo.isSecure }
-        override fun onSessionStateChange(session: GeckoSession, sessionState: GeckoSession.SessionState) { tab.liveState = sessionState; saveSoon() }
+        override fun onProgressChange(session: GeckoSession, progress: Int) { if (tab.session === session) tab.progress = progress }
+        override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) { if (tab.session === session) tab.secure = securityInfo.isSecure }
+        override fun onSessionStateChange(session: GeckoSession, sessionState: GeckoSession.SessionState) {
+            if (tab.session !== session) return // a page that is already closed has no say any more
+            tab.liveState = sessionState
+            saveSoon()
+        }
     }
 
     private class Media(val tab: Tab) : MediaSession.Delegate {
@@ -528,12 +536,6 @@ object Browser {
                 { snack = Snack("The download could not start. Check your connection.") },
             )
         }.onFailure { snack = Snack("The download could not start.") }
-    }
-
-    fun allowTrackers(tab: Tab, allow: Boolean) {
-        note("tracker rule $allow ${tab.trackerRule?.uri} now ${tab.trackerRule?.value}")
-        val rule = tab.trackerRule ?: return
-        runtime?.storageController?.setPermission(rule, if (allow) GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
     }
 
     fun clearSiteData(cookies: Boolean, cache: Boolean) {

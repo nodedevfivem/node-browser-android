@@ -86,7 +86,7 @@ object Shield {
     fun setFor(tab: Tab, active: Boolean) {
         Prefs.setShieldOff(Address.site(tab.url), !active)
         push()
-        Browser.allowTrackers(tab, !active) // the engine has a blocker of its own; one switch controls both
+        tab.session?.settings?.setUseTrackingProtection(active)
         tab.session?.reload()
     }
 }

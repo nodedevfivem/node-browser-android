@@ -306,6 +306,16 @@ class WalkThrough {
             until("sound ends with the page") { !MediaHub.playing && MediaService.running == null }
         }
 
+        step("17b. Going home and straight to another page never brings the old one back") {
+            repeat(4) { n ->
+                visitNow("http://$site/")
+                ui { Browser.goHome(Browser.current!!) }
+                if (n % 2 == 1) pause(60L * n)
+                ui { Browser.load("http://$site/two") }
+                until("the new page, try $n", 10_000) { Browser.current!!.title == "Second page" }
+            }
+        }
+
         step("18. Extensions") {
             ui { Browser.host!!.screen = Screen.Extensions }; pause(900); shot("extensions")
             ui { Addons.install(Addons.picks[0]) }
