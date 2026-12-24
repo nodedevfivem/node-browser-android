@@ -96,9 +96,9 @@ object Shield {
     private fun pushThen(act: () -> Unit) {
         runWaiting()
         push()
-        waitFor = sent
+        waitFor = if (port == null) sent + 1 else sent // when it is restarting, it gets the settings as soon as it is back
         waiting = act
-        main.postDelayed(giveUp, if (port == null) 0 else 1500)
+        main.postDelayed(giveUp, if (ext == null) 0 else 8000)
     }
 
     fun offFor(url: String) = Address.site(url) in Prefs.shieldOff

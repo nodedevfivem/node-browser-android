@@ -138,7 +138,6 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.action !== 'getCosmeticsFilters') return undefined;
   const off = { active: false, scripts: [], styles: '', extended: [] };
   return ready.then(() => {
-    if (sender.frameId === 0) tell({ type: 'look', tab: sender.tab?.id, host: tabOf(sender.tab?.id).host, active: active(sender.tab?.id) });
     if (!blocker || !sender.tab || !active(sender.tab.id)) return off;
     return blocker.onRuntimeMessage(browser, msg, sender);
   });
@@ -157,7 +156,7 @@ function connect() {
       settings = { on: m.on !== false, allow: m.allow || [] };
       allow = new Set(settings.allow);
       browser.webRequest.handlerBehaviorChanged();
-      tell({ type: 'applied', id: m.id, allow: settings.allow.join(), hosts: [...tabs].map(([id, t]) => id + ':' + t.host).join() });
+      tell({ type: 'applied', id: m.id });
     }
   });
   port.onDisconnect.addListener(() => { port = null; setTimeout(connect, 2000); });

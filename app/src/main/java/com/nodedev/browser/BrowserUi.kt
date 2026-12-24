@@ -247,7 +247,7 @@ fun SheetRow(icon: String, label: String, note: String? = null, trailing: (@Comp
 @Composable
 private fun SnackHost(modifier: Modifier) {
     val s = Browser.snack
-    LaunchedEffect(s) { if (s != null) { delay(if (s.action == null) 3200 else 5500); if (Browser.snack === s) Browser.snack = null } }
+    LaunchedEffect(s) { if (s != null) { delay(if (s.action == null) 3500 else 8000); if (Browser.snack === s) Browser.snack = null } }
     var last by remember { mutableStateOf(s) }
     if (s != null) last = s
     AnimatedVisibility(s != null, modifier, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {

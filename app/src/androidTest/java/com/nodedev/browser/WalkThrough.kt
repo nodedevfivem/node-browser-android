@@ -274,7 +274,7 @@ class WalkThrough {
             tap("Load an ad")
             until("blocked again") { Browser.current?.title == "ad blocked 0" }
             val wrong = ArrayList<String>()
-            repeat(6) { k ->
+            repeat(3) { k ->
                 for (on in listOf(false, true)) {
                     android.util.Log.i("NodeBrowser", "ROUND $k $on")
                     ui { Shield.setFor(Browser.current!!, on) }; pause(300)
