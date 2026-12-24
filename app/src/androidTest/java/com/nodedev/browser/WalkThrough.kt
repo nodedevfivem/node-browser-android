@@ -255,13 +255,16 @@ class WalkThrough {
             visitNow("http://localtest.me:$port/ads"); pause(1500)
             tap("Load an ad")
             until("ad blocked and its box hidden") { Browser.current?.title == "ad blocked 0" }
-            until("counted") { Browser.current!!.blocked >= 1 }
+            until("counted once") { Browser.current!!.blocked == 1 }
             find(By.desc("Not secure, site details")).click(); pause(900); shot("site-sheet")
             tap("NODE Shield on this site"); pause(500); device.pressBack()
             until("reloaded") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
             tap("Load an ad")
             until("ad allowed") { Browser.current?.title == "ad loaded 120" }
-            ui { Shield.setFor(Browser.current!!, true) }
+            ui { Shield.setFor(Browser.current!!, true) }; pause(500)
+            until("reloaded again") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
+            tap("Load an ad")
+            until("blocked again") { Browser.current?.title == "ad blocked 0" }
         }
 
         step("16. Background sound, media buttons") {

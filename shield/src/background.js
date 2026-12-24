@@ -92,16 +92,17 @@ setInterval(update, 6 * 60 * 60 * 1000);
 
 // ---------- requests ----------
 
-let last = [];
-function blocked(tabId, url) {
+function blocked(details) {
+  const { tabId } = details;
   if (tabId < 0) return;
+  // A page you just left can still send trackers. Those do not count for the new page.
+  const from = details.frameAncestors?.length ? details.frameAncestors.at(-1).url : details.documentUrl || details.originUrl;
+  if (from && hostOf(from) !== tabOf(tabId).host) return;
   tabOf(tabId).count++;
-  last.push(url.slice(0, 90));
   changed.add(tabId);
   reportTimer ||= setTimeout(() => {
     reportTimer = 0;
-    for (const id of changed) tell({ type: 'count', tab: id, count: tabOf(id).count, last: last.join(' ') });
-    last = [];
+    for (const id of changed) tell({ type: 'count', tab: id, count: tabOf(id).count });
     changed.clear();
   }, 700);
 }
@@ -114,7 +115,7 @@ function beforeRequest(details) {
   }
   if (!active(details.tabId)) return {};
   const answer = blocker.onBeforeRequest(browser, details);
-  if (answer.cancel || answer.redirectUrl) blocked(details.tabId, details.url);
+  if (answer.cancel || answer.redirectUrl) blocked(details);
   return answer;
 }
 

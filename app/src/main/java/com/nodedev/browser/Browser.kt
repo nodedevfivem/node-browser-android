@@ -60,6 +60,7 @@ class Tab(val id: Long, val isPrivate: Boolean, url: String, title: String = "")
     var engineId = -1
     var blocked by mutableIntStateOf(0)
     var videoWidth = 0L
+    var trackerRule: GeckoSession.PermissionDelegate.ContentPermission? = null
     var videoHeight = 0L
 
     val isHome get() = url == Address.HOME
@@ -409,6 +410,7 @@ object Browser {
         ) {
             if (tab.session !== session || url == null) return
             if (url == "about:blank" && Address.isWeb(tab.url)) return // the empty page every tab starts with
+            tab.trackerRule = perms.firstOrNull { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
             val changed = tab.url != url
             tab.url = url
             if (changed) tab.title = ""
@@ -523,6 +525,11 @@ object Browser {
                 { snack = Snack("The download could not start. Check your connection.") },
             )
         }.onFailure { snack = Snack("The download could not start.") }
+    }
+
+    fun allowTrackers(tab: Tab, allow: Boolean) {
+        val rule = tab.trackerRule ?: return
+        runtime?.storageController?.setPermission(rule, if (allow) GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
     }
 
     fun clearSiteData(cookies: Boolean, cache: Boolean) {
