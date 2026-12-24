@@ -184,6 +184,22 @@ class Store(context: Context, name: String) : SQLiteOpenHelper(context, name, nu
         write { it.insertWithOnConflict("bookmarks", null, values("url" to p.url, "title" to p.title, "time" to p.time), SQLiteDatabase.CONFLICT_REPLACE) }
     }
 
+    /** Adds the pages that are not here yet, in the file's own order. Returns how many. */
+    fun importBookmarks(pages: List<Page>): Int {
+        val have = bookmarks.mapTo(HashSet()) { it.url }
+        val now = System.currentTimeMillis()
+        val fresh = pages.filter { have.add(it.url) }.mapIndexed { i, p -> Page(p.url, p.title, now - i) }
+        bookmarks.addAll(0, fresh)
+        write { db ->
+            db.beginTransaction()
+            try {
+                fresh.forEach { db.insertWithOnConflict("bookmarks", null, values("url" to it.url, "title" to it.title, "time" to it.time), SQLiteDatabase.CONFLICT_IGNORE) }
+                db.setTransactionSuccessful()
+            } finally { db.endTransaction() }
+        }
+        return fresh.size
+    }
+
     fun removeBookmark(url: String) {
         bookmarks.removeAll { it.url == url }
         write { it.delete("bookmarks", "url=?", arrayOf(url)) }

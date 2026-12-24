@@ -30,7 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 
-enum class Screen { None, Tabs, Menu, Address, Bookmarks, History, Downloads, Settings, Extensions, Site, Profiles, Notes, Workspaces }
+enum class Screen { None, Tabs, Menu, Address, Bookmarks, History, Downloads, Settings, Extensions, Site, Profiles, Notes, Workspaces, Scan }
 
 class MainActivity : ComponentActivity() {
     companion object { const val SHOW_DOWNLOADS = "com.nodedev.browser.DOWNLOADS"; const val SHOW_MEDIA = "com.nodedev.browser.MEDIA" }
@@ -39,6 +39,10 @@ class MainActivity : ComponentActivity() {
     var showIntro by mutableStateOf(false); private set
     /** Address and title of the page being saved to a note. */
     var savingPage by mutableStateOf<Pair<String, String>?>(null)
+    /** A locked profile that is being opened or changed. */
+    var asking by mutableStateOf<PasscodeAsk?>(null)
+    /** What the camera just read. */
+    var scanned by mutableStateOf<String?>(null)
     var finding by mutableStateOf(false)
     var floating by mutableStateOf(false); private set
     var isDefault by mutableStateOf(false); private set
@@ -48,6 +52,8 @@ class MainActivity : ComponentActivity() {
 
     private val oneFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> deliver(listOfNotNull(uri)) }
     private val manyFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { deliver(it) }
+    private var onSave: ((Uri) -> Unit)? = null
+    private val newFile = registerForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri -> val done = onSave; onSave = null; if (uri != null) done?.invoke(uri) }
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         val done = onPermissions
         onPermissions = null
@@ -95,7 +101,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openOutside(url: String) {
+    fun openOutside(url: String) {
         screen = Screen.None
         val now = Browser.current
         if (now != null && now.isHome && !now.isPrivate) Browser.load(url, now) else Browser.newTab(url)
@@ -208,6 +214,12 @@ class MainActivity : ComponentActivity() {
         onFiles = done
         AppLock.onErrand()
         runCatching { if (multiple) manyFiles.launch(types) else oneFile.launch(types) }.onFailure { deliver(emptyList()) }
+    }
+
+    fun saveFile(name: String, done: (Uri) -> Unit) {
+        onSave = done
+        AppLock.onErrand()
+        runCatching { newFile.launch(name) }.onFailure { onSave = null; Browser.snack = Snack("This phone has no app to choose a folder with.") }
     }
 
     private fun deliver(uris: List<Uri>) { val done = onFiles; onFiles = null; done?.invoke(uris) }

@@ -495,6 +495,66 @@ class WalkThrough {
             pause(1500)
         }
 
+        step("25. Passcode for a profile") {
+            ui { Prefs.useLockApp(false); Browser.closeAll(false) }; visitNow("http://$site/two")
+            fun type(code: String) { code.forEach { c -> tap(c.toString()); pause(60) }; tapIcon("Unlock") }
+            ui { Browser.host!!.screen = Screen.Profiles }; pause(600)
+            tap("Add a profile"); find(By.clazz("android.widget.EditText")).text = "Bank"; pause(300)
+            tap("Lock with a passcode"); pause(500)
+            val boxes = device.findObjects(By.clazz("android.widget.EditText")); assertEquals(3, boxes.size)
+            boxes[1].text = "2468"; device.findObjects(By.clazz("android.widget.EditText"))[2].text = "2469"; pause(500)
+            find(By.text("The two passcodes are different.")); tap("Create"); pause(600); assertEquals(1, ui { Profiles.list.size })
+            device.findObjects(By.clazz("android.widget.EditText"))[2].text = "2468"; pause(500); shot("new-passcode"); tap("Create")
+            until("in the new profile") { Profiles.current.name == "Bank" && Profiles.current.code != null }
+            assertTrue("stored in the clear", "2468" !in app.getSharedPreferences("node", 0).getString("profiles", "")!!)
+            ui { Browser.host!!.screen = Screen.Profiles }; pause(500); tap("Main"); until("back") { Profiles.current.isMain }
+            // Wrong, then right
+            ui { Browser.host!!.screen = Screen.Profiles }; pause(500); tap("Bank"); pause(700)
+            type("1111"); find(By.text("Wrong passcode. Try again.")); shot("wrong-passcode"); assertTrue(ui { Profiles.current.isMain })
+            type("2468"); until("opened by passcode") { Profiles.current.name == "Bank" && Browser.host!!.asking == null }
+            // Leaving locks it, and only the passcode opens it
+            device.pressHome(); pause(1000); app.startActivity(open); until("locked") { AppLock.locked }; pause(900)
+            find(By.text("Bank is locked")); shot("passcode-lock")
+            type("2468"); until("unlocked") { !AppLock.locked }
+            // Five wrong tries mean waiting, also after the app was closed
+            device.pressHome(); pause(1000); app.startActivity(open); until("locked again") { AppLock.locked }; pause(900)
+            repeat(5) { type("0000"); pause(1200) }
+            find(By.textStartsWith("Too many wrong tries")); shot("too-many-tries")
+            assertTrue(ui { Profiles.waitFor(Profiles.current) } in 1..30)
+            // Forgotten: the profile goes, the others stay
+            tap("Forgot it?"); pause(600); shot("forgot"); tap("Delete Bank"); pin()
+            until("gone, back in Main") { Profiles.list.size == 1 && Profiles.current.isMain && !AppLock.locked }
+            assertEquals("Second page", ui { Browser.current!!.title })
+        }
+
+        step("26. Bookmarks file") {
+            val before = ui { Browser.store.bookmarks.toList() }
+            ui { Browser.store.addBookmark("https://neorbit.test/a", "Rocket 🚀 & more") }
+            ui { Browser.host!!.screen = Screen.Bookmarks }; pause(600); tap("Import/Export"); pause(600); shot("bookmark-file"); tap("Save as a file")
+            find(By.text(Pattern.compile("save", Pattern.CASE_INSENSITIVE))).click()
+            until("saved") { Browser.snack?.text?.endsWith("saved") == true }
+            val all = ui { Browser.store.bookmarks.toList() }
+            ui { all.forEach { Browser.store.removeBookmark(it.url) } }
+            tap("Import/Export"); pause(600); tap("Open a bookmarks file"); pause(2500); shot("file-picker")
+            find(By.textContains("Neorbit-Bookmarks")).click()
+            find(By.text("Add")); shot("import-question"); tap("Add")
+            until("all back") { Browser.store.bookmarks.size == all.size }
+            assertEquals(all.map { it.url to it.title }, ui { Browser.store.bookmarks.map { it.url to it.title } })
+            pause(500); val copy = Store(app, "node.db"); ui { copy.loadAll() }; assertEquals(all.size, copy.bookmarks.size); copy.close()
+            ui { Browser.store.removeBookmark("https://neorbit.test/a") }; assertEquals(before.size, ui { Browser.store.bookmarks.size })
+        }
+
+        step("27. QR scanner") {
+            device.executeShellCommand("pm grant ${app.packageName} android.permission.CAMERA"); ui { Browser.closeAll(false) }
+            tapIcon("Menu"); pause(600); device.swipe(500, device.displayHeight * 3 / 4, 500, device.displayHeight / 2, 20); pause(400); shot("menu-scan"); tap("Scan a QR code")
+            pause(5000); shot("scanner")
+            assertTrue("camera did not start", device.findObject(By.text("The camera did not start")) == null)
+            ui { Browser.host!!.scanned = "http://$site/two" }
+            find(By.text("Open page")); shot("scan-found"); tap("Open page")
+            until("page from the code") { Browser.current?.title == "Second page" && Browser.host!!.screen == Screen.None }
+            ui { Prefs.useLockApp(true) }
+        }
+
         assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())
     }
 }

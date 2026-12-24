@@ -288,6 +288,17 @@ object Browser {
         snack = Snack("${p.name} deleted")
     }
 
+    /** For a forgotten passcode: leaves the profile if it is the one in use, then deletes it. */
+    fun abandonProfile(p: Profile) {
+        if (p.isMain) return
+        if (p.id == Profiles.current.id) {
+            Downloads.active.toList().forEach(Downloads::remove)
+            if (!switchProfile(Profiles.list.first { it.isMain })) return
+            AppLock.profileChanged()
+        }
+        deleteProfile(p)
+    }
+
     // ---------- workspaces ----------
 
     fun captureWorkspace(id: Long, name: String): Workspace {

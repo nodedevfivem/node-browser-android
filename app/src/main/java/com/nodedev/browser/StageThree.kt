@@ -36,7 +36,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -46,6 +49,16 @@ private val red = Color(0xFFFA6B83)
 
 @Composable
 fun LockCover(a: MainActivity, onlyPrivate: Boolean) {
+    val p = Profiles.current
+    if (!onlyPrivate && p.code != null) {
+        // The profile's own passcode comes first. Fingerprint only helps if this profile allows it.
+        LaunchedEffect(AppLock.event, a.showIntro) {
+            if (!a.showIntro && p.locked) { delay(350); if (a.resumed && AppLock.locked) a.confirmIdentity("Unlock Neorbit") { ok -> if (ok) AppLock.unlocked() } }
+        }
+        BackHandler { a.moveTaskToBack(true) }
+        key(p.id, AppLock.event) { PasscodePad(a, p, if (p.isMain && Profiles.list.size == 1) "Neorbit is locked" else "${p.name} is locked", null) { AppLock.unlocked() } }
+        return
+    }
     val t = T
     val ask = { a.confirmIdentity(if (onlyPrivate) "Unlock private tabs" else "Unlock Neorbit") { ok -> if (ok) AppLock.unlocked() } }
     // Ask by itself once the intro is over, but only once. After "Cancel" the button is there.
@@ -62,11 +75,16 @@ fun LockCover(a: MainActivity, onlyPrivate: Boolean) {
         Text(if (onlyPrivate) "Private tabs are locked" else "Neorbit is locked", color = t.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
         if (!onlyPrivate && Profiles.list.size > 1) Text(Profiles.current.name, color = t.soft, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(28.dp))
-        Row(Modifier.clip(RoundedCornerShape(18.dp)).background(t.accent).clickable { ask() }.padding(horizontal = 30.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-            NodeIcon("finger", null, size = 22.dp, tint = Color(0xFF06101A))
-            Text("Unlock", color = Color(0xFF06101A), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
-        }
+        BigButton("Unlock", "finger") { ask() }
         if (onlyPrivate) TextButton({ Browser.tabs.lastOrNull { !it.isPrivate }?.let(Browser::select) ?: Browser.newTab() }, Modifier.padding(top = 10.dp)) { Text("Go to my normal tabs", color = t.accentText, fontSize = 15.sp) }
+    }
+}
+
+@Composable
+fun BigButton(label: String, icon: String? = null, onClick: () -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(18.dp)).background(T.accent).clickable(onClick = onClick).padding(horizontal = 30.dp, vertical = 15.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) NodeIcon(icon, null, size = 22.dp, tint = Color(0xFF06101A))
+        Text(label, color = Color(0xFF06101A), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -79,7 +97,7 @@ fun ColumnScope.LockSettings(a: MainActivity) {
     }
     Toggle("Lock Neorbit", "Fingerprint, face or your phone's PIN to open the app", Prefs.lockApp) { on -> change(if (on) "Turn on the lock" else "Turn off the lock") { Prefs.useLockApp(on); a.updateSecure() } }
     Toggle("Lock private tabs", "Asks again before showing private tabs you left open", Prefs.lockPrivate) { on -> change(if (on) "Turn on the lock" else "Turn off the lock") { Prefs.useLockPrivate(on); if (!on) AppLock.noPrivateTabs() } }
-    if (Prefs.lockApp || Prefs.lockPrivate || Profiles.list.any { it.locked }) SettingRow("Lock again", delayName(Prefs.lockDelay), { delays = true })
+    if (Prefs.lockApp || Prefs.lockPrivate || Profiles.list.any { it.guarded }) SettingRow("Lock again", delayName(Prefs.lockDelay), { delays = true })
     if (delays) NodeDialog("Lock again", { delays = false }) {
         listOf(0, 60, 300, 1800).forEach { s -> ChoiceRow(delayName(s), s == Prefs.lockDelay, false) { delays = false; change("Change the lock") { Prefs.useLockDelay(s) } } }
     }
@@ -105,10 +123,10 @@ fun ProfilesScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
     var switching by remember { mutableStateOf<Profile?>(null) }
 
     fun go(p: Profile) { if (Browser.switchProfile(p)) { a.screen = Screen.None; a.updateSecure(); Browser.snack = Snack("You are now in ${p.name}") } }
-    fun enter(p: Profile) { if (p.locked) a.confirmIdentity("Open ${p.name}") { ok -> if (ok) go(p) } else go(p) }
+    fun enter(p: Profile) { a.prove(p, "Open ${p.name}") { go(p) } }
     fun choose(p: Profile) { if (Browser.tabs.any { it.isPrivate }) switching = p else enter(p) }
     // Changing a locked profile needs the same proof as opening it.
-    fun guarded(p: Profile, act: () -> Unit) { if (p.locked) a.confirmIdentity("Change ${p.name}") { ok -> if (ok) act() } else act() }
+    fun guarded(p: Profile, act: () -> Unit) { a.prove(p, "Change ${p.name}", act) }
 
     PanelTop("Profiles", a)
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -124,7 +142,7 @@ fun ProfilesScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
                 Avatar(p, 42.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                     Text(p.name, color = t.text, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val note = listOfNotNull("In use now".takeIf { on }, "Locked".takeIf { p.locked }).joinToString(", ")
+                    val note = listOfNotNull("In use now".takeIf { on }, "Locked".takeIf { p.guarded }).joinToString(", ")
                     Text(note.ifEmpty { "Tap to switch" }, color = t.soft, fontSize = 13.sp)
                 }
                 IconBtn("edit", "Edit ${p.name}", size = 20.dp, tint = t.soft) { guarded(p) { editing = p } }
@@ -140,9 +158,9 @@ fun ProfilesScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
         Text("Settings, themes and extensions are the same in every profile.", color = t.soft, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(24.dp))
     }
 
-    if (adding || editing != null) ProfileDialog(a, editing, onClose = { adding = false; editing = null }, onRemove = { removing = editing; editing = null }) { name, color, locked ->
+    if (adding || editing != null) ProfileDialog(a, editing, onClose = { adding = false; editing = null }, onRemove = { removing = editing; editing = null }) { name, color, locked, code ->
         val old = editing
-        if (old == null) enterNew(Profiles.add(name, color, locked), a) else Profiles.change(old.copy(name = name, color = color, locked = locked))
+        if (old == null) enterNew(Profiles.add(name, color, locked, code), a) else Profiles.change(old.copy(name = name, color = color, locked = locked, code = code))
         a.updateSecure()
         adding = false; editing = null
     }
@@ -162,22 +180,53 @@ private fun enterNew(p: Profile, a: MainActivity) {
 }
 
 @Composable
-private fun ProfileDialog(a: MainActivity, old: Profile?, onClose: () -> Unit, onRemove: () -> Unit, onSave: (String, Int, Boolean) -> Unit) {
+private fun ProfileDialog(a: MainActivity, old: Profile?, onClose: () -> Unit, onRemove: () -> Unit, onSave: (String, Int, Boolean, String?) -> Unit) {
     var name by remember { mutableStateOf(old?.name.orEmpty()) }
     var color by remember { mutableIntStateOf(old?.color ?: (Profiles.list.maxOf { it.color } + 1).mod(Profiles.colors.size)) }
     var locked by remember { mutableStateOf(old?.locked == true) }
-    NodeDialog(if (old == null) "New profile" else "Edit profile", onClose, if (old == null) "Create" else "Save", { if (name.isNotBlank()) onSave(name.trim(), color, locked) }) {
+    var coded by remember { mutableStateOf(old?.code != null) }
+    var changing by remember { mutableStateOf(old?.code == null) }
+    var one by remember { mutableStateOf("") }
+    var two by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var tried by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val problem = when {
+        !coded || !changing || (one.isEmpty() && two.isEmpty()) -> null
+        !Passcode.lengthOk(one) -> "Use ${Passcode.MIN} to ${Passcode.MAX} numbers."
+        two.isNotEmpty() && one != two && !(two.length < one.length && one.startsWith(two)) -> "The two passcodes are different."
+        else -> null
+    }
+    val ready = name.isNotBlank() && !saving && (!coded || !changing || (Passcode.lengthOk(one) && one == two))
+    NodeDialog(if (old == null) "New profile" else "Edit profile", onClose, if (old == null) "Create" else "Save", {
+        if (ready) {
+            saving = true
+            scope.launch {
+                val code = if (!coded) null else if (!changing) old?.code else withContext(Dispatchers.Default) { Passcode.seal(one) }
+                onSave(name.trim(), color, locked, code)
+            }
+        } else if (coded && changing && name.isNotBlank()) tried = true
+    }) {
         Field(name, "Name") { name = it.take(24) }
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Profiles.colors.forEachIndexed { i, c ->
                 Box(Modifier.size(38.dp).clip(CircleShape).background(c).clickable(onClickLabel = "Colour ${i + 1}") { color = i }, contentAlignment = Alignment.Center) { if (i == color) NodeIcon("check", "Chosen", size = 20.dp, tint = Color(0xFF06101A)) }
             }
         }
-        ChoiceRow("Lock with fingerprint or PIN", locked, true) {
+        ChoiceRow("Lock with fingerprint or phone PIN", locked, true) {
             if (locked) locked = false
             else if (a.getSystemService(KeyguardManager::class.java).isDeviceSecure) locked = true
             else Browser.snack = Snack("First set a fingerprint, PIN or pattern in your phone's own settings.")
         }
+        ChoiceRow("Lock with a passcode", coded, true) { coded = !coded; one = ""; two = ""; tried = false; changing = !(coded && old?.code != null) }
+        if (coded && !changing) TextButton({ changing = true }) { Text("Change the passcode", color = T.accentText, fontSize = 15.sp) }
+        if (coded && changing) {
+            Field(one, "New passcode", secret = true, digits = true) { one = it.filter { c -> c in '0'..'9' }.take(Passcode.MAX) }
+            Field(two, "Same passcode again", secret = true, digits = true) { two = it.filter { c -> c in '0'..'9' }.take(Passcode.MAX) }
+            val note = problem ?: if (tried) "Type a passcode of ${Passcode.MIN} to ${Passcode.MAX} numbers, two times." else null
+            Text(note ?: "Remember it well. A forgotten passcode cannot be reset.", color = if (note != null) red else T.soft, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+        }
+        if (locked && coded) Text("Either one opens this profile.", color = T.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         if (old != null && !old.isMain && old.id != Profiles.current.id) TextButton(onRemove, Modifier.padding(top = 4.dp)) { Text("Delete this profile", color = red, fontSize = 15.sp) }
         else if (old != null && !old.isMain) Text("To delete this profile, switch to another one first.", color = T.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
     }

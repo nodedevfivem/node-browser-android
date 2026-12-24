@@ -20,7 +20,7 @@ object AppLock {
     private var asking = false
     private var ownErrand = false
 
-    val wanted get() = Prefs.lockApp || Profiles.current.locked
+    val wanted get() = Prefs.lockApp || Profiles.current.guarded
 
     /** The app was fully closed before this. */
     fun coldStart() { if (wanted) { locked = true; event++ } }
@@ -46,6 +46,8 @@ object AppLock {
     fun askEnded(stillVisible: Boolean) { asking = false; if (!stillVisible) left() }
 
     fun unlocked() { locked = false; privateLocked = false }
+    /** Behind the lock, another profile took the place of the locked one. It may have a lock of its own. */
+    fun profileChanged() { if (locked) { if (wanted) event++ else unlocked() } }
     fun noPrivateTabs() { privateLocked = false }
 
     /** True when the page in front may not be shown. */

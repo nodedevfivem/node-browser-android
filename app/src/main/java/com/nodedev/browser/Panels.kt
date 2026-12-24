@@ -99,6 +99,7 @@ fun MenuSheet(a: MainActivity, tab: Tab?) {
     }
     SheetRow("plus", "New tab") { close(); Browser.newTab() }
     SheetRow("private", "New private tab") { close(); Browser.newTab(isPrivate = true) }
+    SheetRow("qr", "Scan a QR code") { a.screen = Screen.Scan }
     if (page) {
         SheetRow("shield", "NODE Shield", shieldNote(tab!!)) { a.screen = Screen.Site }
         SheetRow("note", "Save page to Notes") { close(); a.savingPage = tab!!.url to tab.title }
@@ -272,7 +273,9 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 fun BookmarksScreen(a: MainActivity) = Column(Modifier.fillMaxSize()) {
-    PanelTop("Bookmarks", a)
+    var file by remember { mutableStateOf(false) }
+    PanelTop("Bookmarks", a, "Import/Export") { file = true }
+    if (file) BookmarkFileDialog(a) { file = false }
     var filter by remember { mutableStateOf("") }
     val all = Browser.store.bookmarks
     if (all.isEmpty()) Empty("star", "No bookmarks yet", "Open a page, tap the menu, then tap the star.", Modifier.weight(1f))
@@ -457,10 +460,10 @@ internal fun ChoiceRow(label: String, on: Boolean, box: Boolean, enabled: Boolea
 }
 
 @Composable
-internal fun Field(value: String, label: String, secret: Boolean = false, uri: Boolean = false, onChange: (String) -> Unit) = OutlinedTextField(
+internal fun Field(value: String, label: String, secret: Boolean = false, uri: Boolean = false, digits: Boolean = false, onChange: (String) -> Unit) = OutlinedTextField(
     value, onChange, Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true, label = { Text(label) }, shape = RoundedCornerShape(14.dp), colors = fieldColors(),
     visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-    keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else if (uri) KeyboardType.Uri else KeyboardType.Text),
+    keyboardOptions = KeyboardOptions(keyboardType = if (digits) KeyboardType.NumberPassword else if (secret) KeyboardType.Password else if (uri) KeyboardType.Uri else KeyboardType.Text),
 )
 
 @Composable

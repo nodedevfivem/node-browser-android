@@ -147,6 +147,7 @@ fun BrowserApp(activity: MainActivity) {
             FullPanel(screen == Screen.Profiles) { ProfilesScreen(activity) }
             FullPanel(screen == Screen.Notes) { NotesScreen(activity) }
             FullPanel(screen == Screen.Workspaces) { WorkspacesScreen(activity) }
+            FullPanel(screen == Screen.Scan) { ScanScreen(activity) }
             FullPanel(screen == Screen.Settings) { SettingsScreen(activity) }
             AnimatedVisibility(screen == Screen.Address, enter = fadeIn(tween(120)), exit = fadeOut(tween(90))) { AddressScreen(activity, tab) }
 
@@ -162,6 +163,11 @@ fun BrowserApp(activity: MainActivity) {
                 var last by remember { mutableStateOf(p) }
                 if (p != null) last = p
                 FullPanel(p != null) { last?.let { AddonPopupPanel(it) } }
+            }
+            activity.asking.let { q ->
+                var last by remember { mutableStateOf(q) }
+                if (q != null) last = q
+                FullPanel(q != null) { last?.let { key(it) { PasscodeQuestion(activity, it) } } }
             }
             Addons.ask?.let { a -> key(a) { AddonAskDialog(a) } }
 
