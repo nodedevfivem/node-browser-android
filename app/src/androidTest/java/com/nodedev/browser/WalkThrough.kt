@@ -39,7 +39,16 @@ class WalkThrough {
     private fun tap(text: String) = find(By.text(text)).click()
     private fun tapIcon(label: String) = find(By.desc(label)).click()
     private fun pause(ms: Long) = Thread.sleep(ms)
-    private fun <R> ui(block: () -> R): R { var r: Result<R>? = null; ins.runOnMainSync { r = runCatching(block) }; return r!!.getOrThrow() }
+    /** Runs on the app's main thread. If that thread is frozen, says exactly where. */
+    private fun <R> ui(block: () -> R): R {
+        var r: Result<R>? = null
+        val done = java.util.concurrent.CountDownLatch(1)
+        android.os.Handler(app.mainLooper).post { r = runCatching(block); done.countDown() }
+        if (!done.await(20, java.util.concurrent.TimeUnit.SECONDS)) {
+            throw AssertionError("FROZEN at " + app.mainLooper.thread.stackTrace.take(16).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" })
+        }
+        return r!!.getOrThrow()
+    }
     private fun until(what: String, ms: Long = 25_000, check: () -> Boolean) {
         val end = System.currentTimeMillis() + ms
         while (System.currentTimeMillis() < end) { if (ui(check)) return; pause(200) }
@@ -49,8 +58,9 @@ class WalkThrough {
     private val failed = ArrayList<String>()
     /** A failed step is noted and the walk goes on, so one run shows every problem. */
     private fun step(name: String, block: () -> Unit) {
+        android.util.Log.i("NodeBrowser", "STEP $name")
         runCatching(block).onFailure { failed += "$name: ${it.message ?: it}" + (it.stackTrace.firstOrNull { f -> f.methodName.startsWith("useTheBrowser") }?.let { f -> " (line ${f.lineNumber})" } ?: "") }
-        ui { Browser.host?.screen = Screen.None; Browser.host?.finding = false }
+        runCatching { ui { Browser.host?.screen = Screen.None; Browser.host?.finding = false } }.onFailure { failed += "after $name: ${it.message}" }
         pause(300)
     }
 
