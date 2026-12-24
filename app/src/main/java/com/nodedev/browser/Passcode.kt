@@ -42,7 +42,7 @@ import javax.crypto.spec.PBEKeySpec
 object Passcode {
     const val MIN = 4
     const val MAX = 12
-    private const val ROUNDS = 120_000
+    private const val ROUNDS = 50_000
 
     fun lengthOk(code: String) = code.length in MIN..MAX && code.all { it in '0'..'9' }
 
@@ -123,12 +123,13 @@ fun PasscodePad(a: MainActivity, p: Profile, title: String, onCancel: (() -> Uni
         Text(title, color = t.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
         Text(
             when {
+                busy -> "Checking…"
                 wait >= 60 -> "Too many wrong tries. Wait ${(wait + 59) / 60} minutes."
                 wait > 0 -> "Too many wrong tries. Wait $wait seconds."
                 wrong -> "Wrong passcode. Try again."
                 else -> "Enter the passcode"
             },
-            color = if (wait > 0 || wrong) Color(0xFFFA6B83) else t.soft, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+            color = if (!busy && (wait > 0 || wrong)) Color(0xFFFA6B83) else t.soft, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
         )
         Row(Modifier.height(58.dp).semantics { contentDescription = "${code.length} numbers typed" }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             repeat(maxOf(Passcode.MIN, code.length)) { i -> Box(Modifier.size(12.dp).clip(CircleShape).background(if (i < code.length) t.accent else t.line)) }
