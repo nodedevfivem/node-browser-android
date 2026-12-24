@@ -309,6 +309,9 @@ object Browser {
         session.promptDelegate = PagePrompts(tab)
         session.permissionDelegate = PagePermissions(tab)
         session.mediaSessionDelegate = Media(tab)
+        if (BuildConfig.DEBUG) session.contentBlockingDelegate = object : ContentBlocking.Delegate {
+            override fun onContentBlocked(session: GeckoSession, event: ContentBlocking.BlockEvent) = note("engine blocked ${event.isBlocking} ${event.uri.take(80)}")
+        }
         Addons.attach(tab, session)
         return session
     }
@@ -528,6 +531,7 @@ object Browser {
     }
 
     fun allowTrackers(tab: Tab, allow: Boolean) {
+        note("tracker rule $allow ${tab.trackerRule?.uri} now ${tab.trackerRule?.value}")
         val rule = tab.trackerRule ?: return
         runtime?.storageController?.setPermission(rule, if (allow) GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
     }

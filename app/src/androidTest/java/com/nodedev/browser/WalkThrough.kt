@@ -260,6 +260,7 @@ class WalkThrough {
             tap("NODE Shield on this site"); pause(500); device.pressBack()
             until("reloaded") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
             tap("Load an ad")
+            android.util.Log.i("NodeBrowser", "AD SERVER " + runCatching { (java.net.URL("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.5").openConnection() as java.net.HttpURLConnection).responseCode }.toString())
             until("ad allowed") { Browser.current?.title == "ad loaded 120" }
             ui { Shield.setFor(Browser.current!!, true) }; pause(500)
             until("reloaded again") { Browser.current?.title == "Ads page" && !Browser.current!!.loading }; pause(1500)
@@ -313,7 +314,10 @@ class WalkThrough {
             until("installed", 60_000) { Addons.list.any { it.id == Addons.picks[0].id && it.metaData.enabled } }
             until("NODE Shield steps aside") { !Shield.on }
             pause(1500); shot("extension-installed"); ui { Browser.host!!.screen = Screen.None }
-            visitNow("http://$site/two")
+            val t0 = System.currentTimeMillis()
+            ui { Browser.load("http://$site/two") }
+            until("first page after adding it", 90_000) { Browser.current!!.title == "Second page" }
+            android.util.Log.i("NodeBrowser", "TIME first page after uBlock ${System.currentTimeMillis() - t0} ms")
             until("its button", 60_000) { Addons.button(Addons.list.first(), Browser.current) != null }
             tapIcon("Menu"); pause(900); shot("menu-extension")
             tap("uBlock Origin")
