@@ -5,7 +5,8 @@ A="timeout 60 adb"
 P=com.nodedev.browser
 $A shell settings put global hide_error_dialogs 1
 $A shell settings put secure show_ime_with_hard_keyboard 1
-sleep 25 # let the fresh emulator finish starting up
+$A root; sleep 5; $A wait-for-device
+sleep 20 # let the fresh emulator finish starting up
 $A logcat -c
 adb logcat -v time > full.txt 2>/dev/null & LOG=$!
 
@@ -28,8 +29,17 @@ $A uninstall $P
 timeout 200 adb install -r app/build/outputs/apk/debug/app-x86_64-debug.apk
 timeout 100 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 ( while sleep 12; do timeout 20 adb pull /sdcard/Android/data/$P/files/shots/. shots/ >/dev/null 2>&1; done ) & PULL=$!
+# If the app freezes: is it the app, or the whole emulator? Record what every drawing thread waits for.
+( while sleep 3; do if grep -q "FROZEN-NOW" full.txt; then
+    PID=$(timeout 10 adb shell pidof $P)
+    { echo "== app"; timeout 40 adb shell debuggerd -b $PID; } > shots/freeze-app.txt 2>&1
+    { echo "== surfaceflinger"; timeout 40 adb shell 'debuggerd -b $(pidof surfaceflinger)'; } > shots/freeze-sf.txt 2>&1
+    GPU=$(timeout 10 adb shell "ps -A -o PID,NAME | grep $P:gpu" | awk '{print $1}')
+    { echo "== gpu $GPU"; timeout 40 adb shell debuggerd -b $GPU; } > shots/freeze-gpu.txt 2>&1
+    { time timeout 30 adb exec-out screencap -p > shots/freeze-screen.png; } 2> shots/freeze-screen-time.txt
+    break; fi; done ) & WATCH=$!
 timeout 420 adb shell am instrument -w $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
-kill $PULL
+kill $PULL $WATCH
 $A pull /sdcard/Android/data/$P/files/shots/. shots/ || echo "::error::The emulator stopped answering"
 kill $LOG
 grep -E "AndroidRuntime|FATAL|NodeBrowser|ANR in|lowmemorykiller|Killing.*$P|F DEBUG|signal " full.txt | cut -c1-300 | tail -250 > shots/log.txt

@@ -28,6 +28,7 @@ class WalkThrough {
     private val device = UiDevice.getInstance(ins)
     private val shots = File(app.getExternalFilesDir(null), "shots").apply { mkdirs() }
     private var n = 0
+    private var frozen = false
 
     private fun shot(name: String) { device.takeScreenshot(File(shots, "%02d-%s.png".format(++n, name)), .5f, 90) }
     private fun find(s: BySelector, wait: Long = 12_000): UiObject2 {
@@ -45,6 +46,8 @@ class WalkThrough {
         val done = java.util.concurrent.CountDownLatch(1)
         android.os.Handler(app.mainLooper).post { r = runCatching(block); done.countDown() }
         if (!done.await(20, java.util.concurrent.TimeUnit.SECONDS)) {
+            android.util.Log.e("NodeBrowser", "FROZEN-NOW")
+            if (!frozen) { frozen = true; pause(70_000) }
             throw AssertionError("FROZEN at " + app.mainLooper.thread.stackTrace.take(16).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" })
         }
         return r!!.getOrThrow()
