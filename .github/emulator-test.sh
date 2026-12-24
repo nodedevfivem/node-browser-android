@@ -3,6 +3,7 @@
 mkdir -p shots
 A="timeout 60 adb"
 P=com.nodedev.browser
+$A shell settings put secure immersive_mode_confirmations confirmed
 $A shell settings put global hide_error_dialogs 1
 $A shell settings put secure show_ime_with_hard_keyboard 1
 $A root; sleep 5; $A wait-for-device

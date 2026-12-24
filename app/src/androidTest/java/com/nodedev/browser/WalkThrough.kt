@@ -75,6 +75,13 @@ class WalkThrough {
         device.pressEnter()
     }
 
+    /** The address bar must sit above the phone's own buttons. */
+    private fun barClear(where: String) {
+        val inset = ui { androidx.core.view.ViewCompat.getRootWindowInsets(Browser.host!!.window.decorView)!!.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom }
+        val bottom = find(By.desc("Menu")).visibleBounds.bottom
+        assertTrue("$where: bar ends at $bottom, buttons start at ${device.displayHeight - inset}", inset > 0 && bottom <= device.displayHeight - inset)
+    }
+
     private fun visitNow(url: String) { ui { Browser.load(url) }; until(url) { Browser.current!!.let { !it.loading && it.title.isNotBlank() && it.url == url } } }
 
     private val big = ByteArray(3_000_000) { (it * 31).toByte() }
@@ -98,7 +105,7 @@ class WalkThrough {
                                 path.startsWith("/broken") -> send("application/octet-stream", ByteArray(5000), "Content-Disposition: attachment; filename=\"broken.bin\"\r\n", 900_000)
                                 path.startsWith("/clip") -> send("video/webm", ins.context.assets.open("clip.webm").use { it.readBytes() })
                                 path.startsWith("/play") -> send("text/html", """$head<title>Player</title><h1>Player</h1><video id=v src=/clip.webm loop playsinline width=300></video><button onclick="v.play()">Play it</button><button onclick="v.requestFullscreen()">Go full</button><script>navigator.mediaSession.metadata=new MediaMetadata({title:'Test song',artist:'NODE'});navigator.mediaSession.setActionHandler('nexttrack',()=>{document.title='next pressed'});setInterval(()=>{if(!v.paused)document.title='at '+Math.floor(v.currentTime)},500)</script>""".toByteArray())
-                                path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="ad-banner" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
+                                path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="sponsored-ads" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
                                 path.startsWith("/two") -> send("text/html", "$head<title>Second page</title><h1>Second page</h1>".toByteArray())
                                 else -> send("text/html", """$head<title>Test site</title><h1>Test site</h1><a href=/two>Go to two</a><a href=/two target=_blank>Two in new tab</a><a href=/file>Get file</a><a href=/broken>Get broken file</a><button onclick="document.title='said '+confirm('Are you sure?')">Ask me</button><select onchange="document.title='picked '+value" aria-label=fruit><option>apple<option>mango</select>""".toByteArray())
                             }
@@ -281,7 +288,7 @@ class WalkThrough {
             if (!ui { MediaHub.playing }) tap("Play it")
             tap("Go full")
             until("fullscreen") { Browser.current!!.fullScreen }
-            pause(2500); shot("fullscreen-video")
+            pause(1500); shot("fullscreen-early"); pause(5000); shot("fullscreen-video")
             assertTrue("shape known", ui { Browser.current!!.videoWidth } > 0)
             device.pressHome()
             until("floats") { Browser.host!!.floating }
@@ -290,7 +297,7 @@ class WalkThrough {
             until("back to full size") { !Browser.host!!.floating }
             pause(1500); device.pressBack()
             until("left fullscreen") { !Browser.current!!.fullScreen }
-            pause(800); shot("after-fullscreen")
+            pause(2500); shot("after-fullscreen"); barClear("after fullscreen")
             ui { Browser.goHome(Browser.current!!) }
             until("sound ends with the page") { !MediaHub.playing && MediaService.running == null }
         }
@@ -315,6 +322,7 @@ class WalkThrough {
             until("off, NODE Shield is back") { !Addons.list.first().metaData.enabled && Shield.on }
             ui { Addons.remove(Addons.list.first()) }
             until("removed") { Addons.list.isEmpty() }
+            pause(500); barClear("after extensions")
         }
 
         step("19. Fresh filters and YouTube") {
