@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -9,7 +8,7 @@ def geckoVersion = '162.0.20261218144139'
 
 android {
     namespace 'com.nodedev.browser'
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId 'com.nodedev.browser'
