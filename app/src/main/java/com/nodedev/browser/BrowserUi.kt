@@ -189,7 +189,8 @@ private fun EngineView(tab: Tab?, hidden: Boolean) {
         update = { v ->
             // Behind the lock, neither the keyboard nor a screen reader reaches the page.
             v.importantForAccessibility = if (hidden) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            v.isFocusable = !hidden
+            // Both, in this order: switching the first one off also switches the second one off, and without it no website opens the keyboard.
+            if (v.isFocusableInTouchMode == hidden) { v.isFocusable = !hidden; v.isFocusableInTouchMode = !hidden }
             if (hidden && v.hasFocus()) { v.clearFocus(); v.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(v.windowToken, 0) }
             if (v.session !== session) {
                 v.releaseSession()

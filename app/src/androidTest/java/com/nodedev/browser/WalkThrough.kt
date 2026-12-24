@@ -81,6 +81,28 @@ class WalkThrough {
     /** Says no to Android's question. The first press may only close the keyboard. */
     private fun cancel() { repeat(4) { if (device.findObject(By.text("Unlock")) == null) { device.pressBack(); pause(1300) } } }
 
+    private fun keyboardOpen() = ui { androidx.core.view.ViewCompat.getRootWindowInsets(Browser.host!!.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true }
+
+    /** Taps the page's own boxes, as on a login page. The keyboard must open and the letters must arrive. */
+    private fun logIn(site: String, where: String, fresh: Boolean = true) {
+        if (fresh) visitNow("http://$site/login")
+        pause(800)
+        val had = ui { Browser.current!!.title }.substringAfter("typed ", "/0").substringBefore("/")
+        val boxes = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 8000)
+        assertTrue("$where: ${boxes?.size} boxes", boxes != null && boxes.size == 2)
+        val (mail, pass) = boxes.map { it.visibleCenter }
+        device.click(mail.x, mail.y); pause(1800)
+        assertTrue("$where: no keyboard for the email box", keyboardOpen())
+        device.executeShellCommand("input text ana"); until("$where: email arrives") { Browser.current!!.title.startsWith("typed ") && Browser.current!!.title.substringBefore("/").length == 6 + had.length + 3 }
+        device.click(pass.x, pass.y); pause(1500)
+        assertTrue("$where: no keyboard for the password box", keyboardOpen())
+        val before = ui { Browser.current!!.title }.substringAfterLast("/").toInt()
+        device.executeShellCommand("input text secret"); until("$where: password arrives") { Browser.current!!.title.endsWith("/${before + 6}") }
+        shot("typing-" + where.replace(' ', '-'))
+        device.pressBack(); pause(900)
+        assertTrue("$where: keyboard did not close", !keyboardOpen())
+    }
+
     /** The address bar must sit above the phone's own buttons. */
     private fun barClear(where: String) {
         val inset = ui { androidx.core.view.ViewCompat.getRootWindowInsets(Browser.host!!.window.decorView)!!.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom }
@@ -118,6 +140,7 @@ class WalkThrough {
                                 path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="sponsored-ads" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
                                 path.startsWith("/mine") -> { cookies += cookie; send("application/octet-stream", cookie.toByteArray(), "Content-Disposition: attachment; filename=\"mine.txt\"\r\n") }
                                 path.startsWith("/who") -> send("text/html", """$head<title>x</title><h1>Who</h1><script>if(location.search)document.cookie='who='+location.search.slice(1)+';max-age=99999;path=/';document.title=document.cookie||'nobody'</script>""".toByteArray())
+                                path.startsWith("/login") -> send("text/html", """$head<title>Login</title><h1>Login</h1><input id=u type=email placeholder="Email" style="font-size:22px;display:block;margin:20px 0"><input id=p type=password placeholder="Password" style="font-size:22px;display:block"><script>u.oninput=p.oninput=()=>document.title='typed '+u.value+'/'+p.value.length</script>""".toByteArray())
                                 path.startsWith("/two") -> send("text/html", "$head<title>Second page</title><h1>Second page</h1>".toByteArray())
                                 else -> send("text/html", """$head<title>Test site</title><h1>Test site</h1><a href=/two>Go to two</a><a href=/two target=_blank>Two in new tab</a><a href=/file>Get file</a><a href=/broken>Get broken file</a><button onclick="document.title='said '+confirm('Are you sure?')">Ask me</button><select onchange="document.title='picked '+value" aria-label=fruit><option>apple<option>mango</select>""".toByteArray())
                             }
@@ -151,6 +174,12 @@ class WalkThrough {
             until("second page") { Browser.current?.title == "Second page" }
             device.pressBack()
             until("back") { Browser.current?.title == "Test site" }
+        }
+
+        step("2b. Typing on a login page") {
+            logIn(site, "first time")
+            visit("$site/login"); until("typed address") { Browser.current?.title == "Login" }; pause(500)
+            logIn(site, "after the address bar", fresh = false)
         }
 
         step("3. Page questions") {
@@ -484,6 +513,16 @@ class WalkThrough {
             assertTrue("page readable behind the lock", device.findObject(By.text("Second page")) == null)
             tap("Unlock"); pin(); until("unlocked") { !AppLock.locked }
             assertEquals("Second page", ui { Browser.current!!.title })
+            logIn(site, "after unlocking")
+            // The same page, with a box already in use when the lock came
+            device.pressHome(); pause(1200); app.startActivity(open); until("locked with a box in use") { AppLock.locked }; pause(1000); pin(); until("open again") { !AppLock.locked }
+            logIn(site, "after a second lock", fresh = false)
+            // Proof of the cause of the 0.5.0 fault: without this one switch the keyboard stays away
+            ui { engineView!!.isFocusable = false; engineView!!.isFocusable = true }
+            visitNow("http://$site/login"); pause(800)
+            device.findObjects(By.clazz("android.widget.EditText")).first().visibleCenter.let { device.click(it.x, it.y) }; pause(1800)
+            android.util.Log.i("NodeBrowser", "OLD FAULT put back: keyboard open ${keyboardOpen()}")
+            ui { engineView!!.isFocusableInTouchMode = true }; device.pressBack(); pause(600); visitNow("http://$site/two")
             // A minute's grace
             ui { Prefs.useLockDelay(60) }; device.pressHome(); pause(1000); app.startActivity(open); pause(1200)
             assertTrue("locked too early", !ui { AppLock.locked }); ui { Prefs.useLockDelay(0) }
