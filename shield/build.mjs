@@ -12,15 +12,16 @@ const get = async (path, ref) => {
   if (!r.ok) throw new Error(`${r.status} ${path}`);
   return r.text();
 };
-fs.rmSync(out, { recursive: true, force: true });
-fs.mkdirSync(out, { recursive: true });
 
 // Only EasyList and EasyPrivacy ship inside the app (CC BY-SA 3.0). The rest is fetched by the phone.
 const lists = [await get('easylist/easylist.txt', 'master'), await get('easylist/easyprivacy.txt', 'master')];
 const base = FiltersEngine.parse(lists.join('\n'), engineConfig).serialize();
+const resources = await get('ublock-origin/resources.json', 'v' + lib);
+// Everything is here: only now may the old files go.
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + 'base.engine', base);
 
-const resources = await get('ublock-origin/resources.json', 'v' + lib);
 const define = {
   __BUILD__: JSON.stringify(lib + '-' + createHash('sha256').update(base).digest('hex').slice(0, 8)),
   __RESOURCES_SHA__: JSON.stringify(createHash('sha256').update(resources).digest('hex')),

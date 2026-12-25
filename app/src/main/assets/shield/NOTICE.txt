@@ -1,0 +1,4 @@
+NODE Shield uses:
+- @ghostery/adblocker 2.20.3, Mozilla Public License 2.0, https://github.com/ghostery/adblocker
+- EasyList and EasyPrivacy, by The EasyList authors (https://easylist.to/), used under CC BY-SA 3.0. Converted to a binary form, otherwise unchanged.
+The uBlock Origin filters are downloaded by the browser from their public address and are not part of this app.
