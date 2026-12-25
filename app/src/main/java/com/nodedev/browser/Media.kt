@@ -1,5 +1,6 @@
 package com.nodedev.browser
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -17,10 +18,12 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -190,6 +193,16 @@ class MediaService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val sleep = Runnable { MediaHub.stop() }
     private var listening = false
+
+    /** With the screen off, the phone would soon let the processor and the Wi-Fi rest, and streaming would dry up. Held only while something plays. */
+    private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Neorbit:media").apply { setReferenceCounted(false) } }
+    @Suppress("DEPRECATION")
+    private val wifi by lazy { applicationContext.getSystemService(WifiManager::class.java).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Neorbit:media").apply { setReferenceCounted(false) } }
+
+    @SuppressLint("WakelockTimeout") // released as soon as the sound stops
+    private fun stayAwake(on: Boolean) {
+        runCatching { if (on) { awake.acquire(); wifi.acquire() } else { if (awake.isHeld) awake.release(); if (wifi.isHeld) wifi.release() } }.onFailure { Log.w("NodeBrowser", "stay awake", it) }
+    }
     private val unplugged = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = MediaHub.pause() // headphones came out: do not play out loud
     }
@@ -216,6 +229,7 @@ class MediaService : Service() {
     fun refresh() {
         if (MediaHub.playing != listening) {
             listening = MediaHub.playing
+            stayAwake(listening)
             if (listening) ContextCompat.registerReceiver(this, unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
             else runCatching { unregisterReceiver(unplugged) }
         }
@@ -226,6 +240,7 @@ class MediaService : Service() {
 
     fun finish() {
         main.removeCallbacks(sleep)
+        stayAwake(false)
         if (listening) { listening = false; runCatching { unregisterReceiver(unplugged) } }
         running = null
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -234,7 +249,7 @@ class MediaService : Service() {
 
     /** Swiping the app away means you are done with it. */
     override fun onTaskRemoved(rootIntent: Intent?) { MediaHub.stop() }
-    override fun onDestroy() { main.removeCallbacks(sleep); if (running === this) running = null }
+    override fun onDestroy() { stayAwake(false); main.removeCallbacks(sleep); if (running === this) running = null }
 
     companion object {
         private const val ID = 2

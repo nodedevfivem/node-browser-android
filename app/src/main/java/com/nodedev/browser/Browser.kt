@@ -76,7 +76,7 @@ object Browser {
     private val storeNow = mutableStateOf<Store?>(null)
     /** The data of the profile in use. */
     val store: Store get() = storeNow.value!!
-    private var runtime: GeckoRuntime? = null
+    internal var runtime: GeckoRuntime? = null
     private val main = Handler(Looper.getMainLooper())
 
     val tabs = mutableStateListOf<Tab>()

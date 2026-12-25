@@ -25,7 +25,7 @@ const define = {
   __BUILD__: JSON.stringify(lib + '-' + createHash('sha256').update(base).digest('hex').slice(0, 8)),
   __RESOURCES_SHA__: JSON.stringify(createHash('sha256').update(resources).digest('hex')),
 };
-for (const name of ['background', 'worker', 'content']) {
+for (const name of ['background', 'worker', 'content', 'media']) {
   const r = await build({ entryPoints: [`src/${name}.js`], bundle: true, minify: true, format: 'iife', target: 'firefox128', define, write: false, legalComments: 'none' });
   fs.writeFileSync(`${out}${name}.js`, r.outputFiles[0].text.replaceAll('__LIB__', lib));
 }
@@ -37,7 +37,7 @@ fs.writeFileSync(out + 'manifest.json', JSON.stringify({
   browser_specific_settings: { gecko: { id: 'shield@nodedevelopment' } },
   permissions: ['webRequest', 'webRequestBlocking', 'tabs', 'http://*/*', 'https://*/*', 'nativeMessaging', 'nativeMessagingFromContent', 'geckoViewAddons', 'unlimitedStorage'],
   background: { scripts: ['background.js'] },
-  content_scripts: [{ matches: ['http://*/*', 'https://*/*'], js: ['content.js'], run_at: 'document_start', all_frames: true, match_about_blank: true }],
+  content_scripts: [{ matches: ['http://*/*', 'https://*/*'], js: ['media.js', 'content.js'], run_at: 'document_start', all_frames: true, match_about_blank: true }],
 }, null, 2));
 fs.writeFileSync(out + 'NOTICE.txt', `NODE Shield uses:
 - @ghostery/adblocker ${lib}, Mozilla Public License 2.0, https://github.com/ghostery/adblocker

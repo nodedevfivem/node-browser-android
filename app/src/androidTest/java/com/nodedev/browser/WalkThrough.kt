@@ -137,6 +137,9 @@ class WalkThrough {
                                 path.startsWith("/broken") -> send("application/octet-stream", ByteArray(5000), "Content-Disposition: attachment; filename=\"broken.bin\"\r\n", 900_000)
                                 path.startsWith("/clip") -> send("video/webm", ins.context.assets.open("clip.webm").use { it.readBytes() })
                                 path.startsWith("/play") -> send("text/html", """$head<title>Player</title><h1>Player</h1><video id=v src=/clip.webm loop playsinline width=300></video><button onclick="v.play()">Play it</button><button onclick="v.requestFullscreen()">Go full</button><script>navigator.mediaSession.metadata=new MediaMetadata({title:'Test song',artist:'NODE'});navigator.mediaSession.setActionHandler('nexttrack',()=>{document.title='next pressed'});setInterval(()=>{if(!v.paused)document.title='at '+Math.floor(v.currentTime)},500)</script>""".toByteArray())
+                                // Stops its own video when it hears that nobody is looking, as YouTube does
+                                path.startsWith("/tube") -> send("text/html", """$head<title>Tube</title><h1>Tube</h1><video id=v src=/clip.webm loop playsinline width=300></video><button onclick="v.play()">Play it</button><script>let n=0,why='';const stop=w=>{if(document.hidden||document.visibilityState!='visible'){why=w;v.pause()}};document.addEventListener('visibilitychange',()=>stop('event'));document.onvisibilitychange=()=>stop('on');window.addEventListener('visibilitychange',()=>stop('window'),true);setInterval(()=>{stop('look');if(!v.paused)n++;document.title='tube '+n+' '+why;if(parent!=window)parent.postMessage(document.title,'*')},500)</script>""".toByteArray())
+                                path.startsWith("/framed") -> send("text/html", """$head<title>Framed</title><h1>Framed</h1><script>onmessage=e=>document.title=e.data;const f=document.createElement('iframe');f.src='http://localtest.me:'+location.port+'/tube';f.width=340;f.height=420;f.allow='autoplay';document.body.append(f)</script>""".toByteArray())
                                 path.startsWith("/ads") -> send("text/html", """$head<title>Ads page</title><h1>Ads page</h1><div class="sponsored-ads" id=box style="height:120px;background:gold">AD BOX</div><button onclick="let s=document.createElement('script');s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?'+Math.random();s.onload=()=>document.title='ad loaded '+box.offsetHeight;s.onerror=()=>document.title='ad blocked '+box.offsetHeight;document.head.append(s)">Load an ad</button>""".toByteArray())
                                 path.startsWith("/mine") -> { cookies += cookie; send("application/octet-stream", cookie.toByteArray(), "Content-Disposition: attachment; filename=\"mine.txt\"\r\n") }
                                 path.startsWith("/who") -> send("text/html", """$head<title>x</title><h1>Who</h1><script>if(location.search)document.cookie='who='+location.search.slice(1)+';max-age=99999;path=/';document.title=document.cookie||'nobody'</script>""".toByteArray())
@@ -339,6 +342,30 @@ class WalkThrough {
             device.executeShellCommand("cmd media_session dispatch next")
             until("next") { Browser.current!!.title == "next pressed" || MediaHub.canNext }
             app.startActivity(open); pause(1500)
+        }
+
+        fun count() = ui { Browser.current!!.title }.split(' ').getOrNull(1)?.toIntOrNull() ?: -1
+        fun screenOff(seconds: Long) { device.sleep(); pause(seconds * 1000); device.wakeUp(); pause(700); device.executeShellCommand("wm dismiss-keyguard"); pause(1200) }
+        step("16b. Websites that stop their own video keep playing") {
+            for (where in listOf("tube", "framed")) {
+                visitNow("http://$site/$where"); pause(1200); tap("Play it")
+                until("$where plays") { MediaHub.playing && count() > 2 }
+                device.pressHome(); pause(2000); val a = count(); pause(6000); val b = count()
+                assertTrue("$where: stopped after Home ($a, $b, ${ui { Browser.current!!.title }})", b > a + 3 && ui { MediaHub.playing })
+                app.startActivity(open); pause(1500)
+                val c = count(); val off = if (where == "tube") 60L else 15L; screenOff(off); val d = count()
+                android.util.Log.i("NodeBrowser", "SCREEN OFF $where $off s: $c to $d, ${ui { Browser.current!!.title }}")
+                assertTrue("$where: stopped with the screen off ($c, $d, ${ui { Browser.current!!.title }})", d > c + off * 7 / 10 && ui { MediaHub.playing })
+                app.startActivity(open); pause(1000)
+                ui { MediaHub.pause() }; until("$where: pause still works") { !MediaHub.playing }
+            }
+            // Nothing playing: the page is told as usual
+            visitNow("http://$site/tube"); device.pressHome(); pause(2500); app.startActivity(open); pause(1500)
+            assertTrue("the page should have heard it: ${ui { Browser.current!!.title }}", ui { Browser.current!!.title }.split(' ').last().any { it.isLetter() })
+            // With the setting off, leaving the app is silence
+            ui { Prefs.useBackgroundPlay(false) }; tap("Play it"); until("plays") { MediaHub.playing }
+            device.pressHome(); until("silent with the setting off") { !MediaHub.playing }
+            ui { Prefs.useBackgroundPlay(true) }; app.startActivity(open); pause(1200); ui { Browser.goHome(Browser.current!!) }; pause(600); visitNow("http://$site/play"); pause(800)
         }
 
         step("17. Floating video") {
@@ -603,7 +630,16 @@ class WalkThrough {
             ui { Browser.host!!.scanned = "http://$site/two" }
             find(By.text("Open page")); shot("scan-found"); tap("Open page")
             until("page from the code") { Browser.current?.title == "Second page" && Browser.host!!.screen == Screen.None }
-            ui { Prefs.useLockApp(true) }
+        }
+
+        step("28. Proof: without the fix, that page stops itself") {
+            val app28 = org.mozilla.geckoview.WebExtensionController.EnableSource.APP
+            ui { Browser.runtime!!.webExtensionController.disable(Shield.ext!!, app28) }; pause(2000)
+            visitNow("http://$site/tube"); pause(1000); tap("Play it"); until("plays") { MediaHub.playing && count() > 2 }
+            val a = count(); screenOff(12); val b = count()
+            android.util.Log.i("NodeBrowser", "WITHOUT THE FIX screen off 12 s: $a to $b, ${ui { Browser.current!!.title }}")
+            ui { Browser.runtime!!.webExtensionController.enable(Shield.ext!!, app28) }; pause(2500)
+            app.startActivity(open); pause(800); ui { Prefs.useLockApp(true) }
         }
 
         assertTrue("Exception list: " + failed.joinToString(" || "), failed.isEmpty())
