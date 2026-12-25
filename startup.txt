@@ -1,0 +1,15 @@
+Starting: Intent { cmp=com.nodedev.browser/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.nodedev.browser/.MainActivity
+TotalTime: 1050
+WaitTime: 1061
+Complete
+           TOTAL PSS:   156639            TOTAL RSS:   364156      TOTAL SWAP (KB):        0
+Starting: Intent { cmp=com.nodedev.browser/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.nodedev.browser/.MainActivity
+TotalTime: 859
+WaitTime: 862
+Complete

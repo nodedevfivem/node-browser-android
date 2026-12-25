@@ -1,0 +1,551 @@
+12-25 04:30:50.905 I/init    (    0): Sending signal 9 to service 'vendor.drm-clearkey-service' (pid 2799) process group...
+12-25 04:30:51.022 I/init    (    0): Sending signal 9 to service 'artd' (pid 2574) process group...
+12-25 04:31:21.260 I/ActivityManager(  534): Killing 2730:com.nodedev.browser:gpu_disable_art_image_/u0a141 (adj 900): stop com.nodedev.browser due to from pid 3070
+12-25 04:31:21.260 I/ActivityManager(  534): Killing 2592:com.nodedev.browser/u0a141 (adj 700): stop com.nodedev.browser due to from pid 3070
+12-25 04:31:21.264 I/ActivityManager(  534): Killing 2832:com.nodedev.browser:sandboxed_tab_disable_art_image_10/u0a141 (adj 0): stop com.nodedev.browser due to from pid 3070
+12-25 04:31:21.265 I/ActivityManager(  534): Killing 2928:com.nodedev.browser:sandboxed_tab_disable_art_image_12/u0a141 (adj 0): stop com.nodedev.browser due to from pid 3070
+12-25 04:31:21.266 I/ActivityManager(  534): Killing 2732:com.nodedev.browser:sandboxed_tab_disable_art_image_35/u0a141 (adj 0): stop com.nodedev.browser due to from pid 3070
+12-25 04:31:21.267 I/ActivityManager(  534): Killing 2620:com.nodedev.browser:crashhelper_disable_art_image_/u0a141 (adj 0): stop com.nodedev.browser due to from pid 3070
+12-25 04:31:25.842 I/init    (    0): Sending signal 9 to service 'vendor.drm-clearkey-service' (pid 3288) process group...
+12-25 04:31:37.535 I/ActivityManager(  534): Killing 3195:com.nodedev.browser:gpu_disable_art_image_/u0a141 (adj 0): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:37.540 I/ActivityManager(  534): Killing 3403:com.nodedev.browser:sandboxed_tab_disable_art_image_7/u0a141 (adj 100): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:37.541 I/ActivityManager(  534): Killing 3080:com.nodedev.browser/u0a141 (adj 0): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:37.547 I/ActivityManager(  534): Killing 3345:com.nodedev.browser:sandboxed_tab_disable_art_image_27/u0a141 (adj 0): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:37.548 I/ActivityManager(  534): Killing 3289:com.nodedev.browser:sandboxed_tab_disable_art_image_32/u0a141 (adj 0): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:37.549 I/ActivityManager(  534): Killing 3215:com.nodedev.browser:sandboxed_tab_disable_art_image_34/u0a141 (adj 0): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:37.549 I/ActivityManager(  534): Killing 3104:com.nodedev.browser:crashhelper_disable_art_image_/u0a141 (adj 0): stop com.nodedev.browser due to deletePackageX
+12-25 04:31:40.675 I/init    (    0): Sending signal 9 to service 'artd' (pid 3459) process group...
+12-25 04:31:45.855 I/init    (    0): Sending signal 9 to service 'vendor.drm-clearkey-service' (pid 3758) process group...
+12-25 04:31:46.743 I/NodeBrowser( 3524): SHIELD connected
+12-25 04:31:46.753 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":1,"on":true,"allow":[]}
+12-25 04:31:46.754 I/NodeBrowser( 3524): SHIELD connected
+12-25 04:31:46.757 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":2,"on":true,"allow":[]}
+12-25 04:31:46.772 I/NodeBrowser( 3524): SHIELD disconnected, current false
+12-25 04:31:46.784 I/NodeBrowser( 3524): SHIELD heard {"source":"bundled","type":"ready"}
+12-25 04:31:46.785 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":3,"on":true,"allow":[]}
+12-25 04:31:46.818 I/NodeBrowser( 3524): SHIELD heard {"id":2,"type":"applied"}
+12-25 04:31:46.935 I/NodeBrowser( 3524): SHIELD heard {"id":3,"type":"applied"}
+12-25 04:31:50.513 I/NodeBrowser( 3524): STEP 2. Open a page, follow a link, go back
+12-25 04:31:54.118 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:31:54.120 I/NodeBrowser( 3524): TIME stop http://localhost:34737
+12-25 04:31:54.123 I/NodeBrowser( 3524): TIME start http://localhost:34737/
+12-25 04:31:55.076 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:31:55.078 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/
+12-25 04:32:01.126 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:32:01.317 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:32:01.319 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:32:01.632 I/NodeBrowser( 3524): SHIELD heard {"source":"updated","type":"ready"}
+12-25 04:32:01.633 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":4,"on":true,"allow":[]}
+12-25 04:32:01.635 I/NodeBrowser( 3524): SHIELD heard {"id":4,"type":"applied"}
+12-25 04:32:01.850 I/NodeBrowser( 3524): TIME start http://localhost:34737/
+12-25 04:32:01.860 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:32:02.177 I/NodeBrowser( 3524): STEP 2b. Typing on a login page
+12-25 04:32:02.187 I/NodeBrowser( 3524): TIME start http://localhost:34737/login
+12-25 04:32:02.309 I/NodeBrowser( 3524): TIME stop http://localhost:34737/login
+12-25 04:32:02.362 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/login
+12-25 04:32:10.922 I/NodeBrowser( 3524): TIME start http://localhost:34737/login
+12-25 04:32:11.803 I/NodeBrowser( 3524): TIME stop http://localhost:34737/login
+12-25 04:32:11.989 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/login
+12-25 04:32:18.635 I/NodeBrowser( 3524): TIME start http://localhost:34737/
+12-25 04:32:18.929 I/NodeBrowser( 3524): STEP 3. Page questions
+12-25 04:32:19.102 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:32:19.105 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/
+12-25 04:32:26.816 I/NodeBrowser( 3524): STEP 4. Downloads: one that works, one that breaks halfway, and leaving the tab while one runs
+12-25 04:32:26.909 I/NodeBrowser( 3524): TIME start http://localhost:34737/file
+12-25 04:32:27.002 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:32:28.662 I/NodeBrowser( 3524): TIME start http://localhost:34737/broken
+12-25 04:32:28.820 W/NodeBrowser( 3524): download failed
+12-25 04:32:28.820 W/NodeBrowser( 3524): java.io.IOException: Unknown error
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at org.mozilla.geckoview.GeckoInputStream.read(GeckoInputStream.java:134)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at org.mozilla.geckoview.GeckoInputStream.read(GeckoInputStream.java:105)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at com.nodedev.browser.Downloads.copy(Downloads.kt:116)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at com.nodedev.browser.Downloads.begin$lambda$2$1(Downloads.kt:95)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at com.nodedev.browser.Downloads.$r8$lambda$elFl-OUrSosCqZM1iP6OfXuSPvw(Unknown Source:0)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at com.nodedev.browser.Downloads$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-25 04:32:28.820 W/NodeBrowser( 3524): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 04:32:28.901 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:32:29.314 I/NodeBrowser( 3524): STEP 5. A link in a new tab, then the tab screen
+12-25 04:32:29.570 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:32:29.580 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:32:29.615 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:32:29.765 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:32:29.766 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:32:34.770 I/NodeBrowser( 3524): STEP 6. Menu and every screen
+12-25 04:32:57.897 I/NodeBrowser( 3524): STEP 7. Typing shows suggestions
+12-25 04:33:02.443 I/NodeBrowser( 3524): STEP 8. An address that does not exist shows a clear page
+12-25 04:33:05.334 I/NodeBrowser( 3524): TIME start https://nothing-here.invalid/
+12-25 04:33:06.065 I/NodeBrowser( 3524): TIME stop https://nothing-here.invalid/
+12-25 04:33:06.157 I/NodeBrowser( 3524): TIME first paint https://nothing-here.invalid/
+12-25 04:33:10.761 I/NodeBrowser( 3524): STEP 9. Private tabs leave no history
+12-25 04:33:14.191 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:14.196 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:14.393 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:15.224 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:15.239 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:33:16.231 I/NodeBrowser( 3524): STEP 10. Themes
+12-25 04:33:18.962 I/NodeBrowser( 3524): STEP 11. Leaving and coming back does not replay the intro
+12-25 04:33:21.541 I/NodeBrowser( 3524): STEP 12. Many tabs
+12-25 04:33:21.605 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:21.605 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:21.606 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:21.992 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:21.993 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.004 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.005 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.013 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.014 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.022 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.023 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.029 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.030 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.041 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.043 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.052 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.053 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.085 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.086 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.109 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.110 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.143 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.145 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.159 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.160 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.167 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.169 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.174 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.175 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.183 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.186 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.189 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.199 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.211 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:22.212 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.224 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:22.763 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.773 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:33:22.982 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.982 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.982 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.983 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.987 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.988 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.988 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.989 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.991 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.991 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:22.993 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:25.642 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:25.643 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:25.643 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:25.679 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:26.156 I/NodeBrowser( 3524): STEP 13. A page that crashes does not take the app down
+12-25 04:33:26.371 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:26.371 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:26.379 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:26.569 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:26.574 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:33:26.665 F/libc    ( 4301): Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 4319 (Isolated Web Co), pid 4301 (le_art_image_30)
+12-25 04:33:26.984 F/DEBUG   ( 4349): signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000
+12-25 04:33:27.278 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:33:27.279 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:27.290 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:33:27.875 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:33:27.887 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:33:32.751 I/NodeBrowser( 3524): TIME start http://localhost:34737/
+12-25 04:33:32.775 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:33:32.793 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/
+12-25 04:33:33.249 I/NodeBrowser( 3524): STEP 14. Real websites
+12-25 04:33:33.254 I/NodeBrowser( 3524): TIME start https://wikipedia.org/
+12-25 04:33:34.498 I/NodeBrowser( 3524): TIME first paint https://www.wikipedia.org/
+12-25 04:33:34.682 I/NodeBrowser( 3524): TIME stop https://www.wikipedia.org/
+12-25 04:33:39.844 I/NodeBrowser( 3524): TIME start https://github.com/
+12-25 04:33:40.865 I/NodeBrowser( 3524): TIME first paint https://github.com/
+12-25 04:33:43.285 I/NodeBrowser( 3524): TIME stop https://github.com/
+12-25 04:33:43.989 I/NodeBrowser( 3524): SHIELD heard {"tab":10009,"type":"count","count":0}
+12-25 04:33:44.002 I/NodeBrowser( 3524): SHIELD heard {"tab":10021,"type":"count","count":0}
+12-25 04:33:44.008 I/NodeBrowser( 3524): SHIELD heard {"tab":10025,"type":"count","count":0}
+12-25 04:33:44.036 I/NodeBrowser( 3524): SHIELD heard {"tab":10031,"type":"count","count":0}
+12-25 04:33:44.036 I/NodeBrowser( 3524): SHIELD heard {"tab":10035,"type":"count","count":0}
+12-25 04:33:44.057 I/NodeBrowser( 3524): SHIELD heard {"tab":10037,"type":"count","count":0}
+12-25 04:33:44.057 I/NodeBrowser( 3524): SHIELD heard {"tab":10039,"type":"count","count":0}
+12-25 04:33:44.057 I/NodeBrowser( 3524): SHIELD heard {"tab":10041,"type":"count","count":0}
+12-25 04:33:44.058 I/NodeBrowser( 3524): SHIELD heard {"tab":10043,"type":"count","count":0}
+12-25 04:33:44.058 I/NodeBrowser( 3524): SHIELD heard {"tab":10045,"type":"count","count":0}
+12-25 04:33:44.058 I/NodeBrowser( 3524): SHIELD heard {"tab":10047,"type":"count","count":0}
+12-25 04:33:44.059 I/NodeBrowser( 3524): SHIELD heard {"tab":10049,"type":"count","count":0}
+12-25 04:33:44.059 I/NodeBrowser( 3524): SHIELD heard {"tab":10051,"type":"count","count":0}
+12-25 04:33:44.059 I/NodeBrowser( 3524): SHIELD heard {"tab":10053,"type":"count","count":0}
+12-25 04:33:44.059 I/NodeBrowser( 3524): SHIELD heard {"tab":10057,"type":"count","count":0}
+12-25 04:33:44.060 I/NodeBrowser( 3524): SHIELD heard {"tab":10107,"type":"count","count":0}
+12-25 04:33:44.060 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":1}
+12-25 04:33:45.418 I/NodeBrowser( 3524): TIME start https://nodedevfivem.github.io/
+12-25 04:33:46.562 I/NodeBrowser( 3524): TIME first paint https://nodedevfivem.github.io/
+12-25 04:33:46.893 I/NodeBrowser( 3524): TIME stop https://nodedevfivem.github.io/
+12-25 04:33:50.754 I/NodeBrowser( 3524): TIME start https://www.google.com/search?q=node+browser+android
+12-25 04:33:51.462 I/NodeBrowser( 3524): TIME stop https://www.google.com/search?q=node+browser+android
+12-25 04:33:51.473 I/NodeBrowser( 3524): TIME start https://www.google.com/search?q=node+browser+android&sei=L_Ita6uQB-Ki5NoPm4jQqQU
+12-25 04:33:51.685 I/NodeBrowser( 3524): TIME first paint https://www.google.com/search?q=node+browser+android&sei=L_Ita6uQB-Ki5NoPm4jQqQU
+12-25 04:33:52.619 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":5}
+12-25 04:33:53.362 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":9}
+12-25 04:33:54.458 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":16}
+12-25 04:33:54.483 I/NodeBrowser( 3524): TIME stop https://www.google.com/search?q=node+browser+android&sei=L_Ita6uQB-Ki5NoPm4jQqQU
+12-25 04:33:55.199 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":17}
+12-25 04:33:55.265 I/NodeBrowser( 3524): STEP 15. NODE Shield blocks ads, and can be turned off for one site
+12-25 04:33:55.284 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:33:55.592 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:33:55.644 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:33:56.879 I/NodeBrowser( 3524): TIME engine blocked true https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.023646901460123
+12-25 04:33:57.585 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":1}
+12-25 04:33:59.062 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":5,"on":true,"allow":["localtest.me"]}
+12-25 04:33:59.084 I/NodeBrowser( 3524): SHIELD heard {"id":5,"type":"applied"}
+12-25 04:33:59.283 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:33:59.476 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:33:59.542 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:03.393 I/NodeBrowser( 3524): AD SERVER Success(200)
+12-25 04:34:03.395 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":6,"on":true,"allow":[]}
+12-25 04:34:03.401 I/NodeBrowser( 3524): SHIELD heard {"id":6,"type":"applied"}
+12-25 04:34:03.406 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:03.452 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:03.482 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:05.467 I/NodeBrowser( 3524): TIME engine blocked true https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.443860441802213
+12-25 04:34:05.476 I/NodeBrowser( 3524): ROUND 0 false
+12-25 04:34:05.478 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":7,"on":true,"allow":["localtest.me"]}
+12-25 04:34:05.482 I/NodeBrowser( 3524): SHIELD heard {"id":7,"type":"applied"}
+12-25 04:34:05.498 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:05.737 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:05.760 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:06.169 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":0}
+12-25 04:34:07.064 I/NodeBrowser( 3524): ROUND 0 true
+12-25 04:34:07.065 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":8,"on":true,"allow":[]}
+12-25 04:34:07.067 I/NodeBrowser( 3524): SHIELD heard {"id":8,"type":"applied"}
+12-25 04:34:07.069 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:07.093 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:07.094 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:08.428 I/NodeBrowser( 3524): TIME engine blocked true https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.130783013056922
+12-25 04:34:08.626 I/NodeBrowser( 3524): ROUND 1 false
+12-25 04:34:08.627 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":9,"on":true,"allow":["localtest.me"]}
+12-25 04:34:08.630 I/NodeBrowser( 3524): SHIELD heard {"id":9,"type":"applied"}
+12-25 04:34:08.632 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:08.655 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:08.682 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:09.131 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":0}
+12-25 04:34:10.202 I/NodeBrowser( 3524): ROUND 1 true
+12-25 04:34:10.203 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":10,"on":true,"allow":[]}
+12-25 04:34:10.205 I/NodeBrowser( 3524): SHIELD heard {"id":10,"type":"applied"}
+12-25 04:34:10.207 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:10.225 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:10.262 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:11.561 I/NodeBrowser( 3524): TIME engine blocked true https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.999785622456625
+12-25 04:34:11.577 I/NodeBrowser( 3524): ROUND 2 false
+12-25 04:34:11.580 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":11,"on":true,"allow":["localtest.me"]}
+12-25 04:34:11.586 I/NodeBrowser( 3524): SHIELD heard {"id":11,"type":"applied"}
+12-25 04:34:11.594 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:11.702 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:11.710 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:12.263 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":0}
+12-25 04:34:13.178 I/NodeBrowser( 3524): ROUND 2 true
+12-25 04:34:13.181 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":12,"on":true,"allow":[]}
+12-25 04:34:13.186 I/NodeBrowser( 3524): SHIELD heard {"id":12,"type":"applied"}
+12-25 04:34:13.190 I/NodeBrowser( 3524): TIME start http://localtest.me:34737/ads
+12-25 04:34:13.253 I/NodeBrowser( 3524): TIME stop http://localtest.me:34737/ads
+12-25 04:34:13.317 I/NodeBrowser( 3524): TIME first paint http://localtest.me:34737/ads
+12-25 04:34:14.535 I/NodeBrowser( 3524): TIME engine blocked true https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?0.785402249659740
+12-25 04:34:14.846 I/NodeBrowser( 3524): STEP 16. Background sound, media buttons
+12-25 04:34:14.855 I/NodeBrowser( 3524): TIME start http://localhost:34737/play
+12-25 04:34:15.031 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/play
+12-25 04:34:15.239 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":0}
+12-25 04:34:15.447 I/NodeBrowser( 3524): TIME stop http://localhost:34737/play
+12-25 04:34:41.523 I/NodeBrowser( 3524): STEP 16b. Websites that stop their own video keep playing
+12-25 04:34:41.530 I/NodeBrowser( 3524): TIME start http://localhost:34737/tube
+12-25 04:34:41.643 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/tube
+12-25 04:34:41.922 I/NodeBrowser( 3524): TIME stop http://localhost:34737/tube
+12-25 04:35:56.560 I/NodeBrowser( 3524): SCREEN OFF tube 60 s: 22 to 147, tube 147
+12-25 04:35:57.823 I/NodeBrowser( 3524): TIME start http://localhost:34737/framed
+12-25 04:35:58.066 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/framed
+12-25 04:35:58.955 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/framed
+12-25 04:35:59.160 I/NodeBrowser( 3524): TIME stop http://localhost:34737/framed
+12-25 04:36:10.005 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/framed
+12-25 04:36:26.472 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/framed
+12-25 04:36:28.903 I/NodeBrowser( 3524): SCREEN OFF framed 15 s: 23 to 58, tube 58
+12-25 04:36:30.137 I/NodeBrowser( 3524): TIME start http://localhost:34737/tube
+12-25 04:36:30.322 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/tube
+12-25 04:36:31.085 I/NodeBrowser( 3524): TIME stop http://localhost:34737/tube
+12-25 04:36:38.559 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:36:38.560 I/NodeBrowser( 3524): TIME stop http://localhost:34737/play
+12-25 04:36:38.565 I/NodeBrowser( 3524): TIME start http://localhost:34737/play
+12-25 04:36:39.228 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/play
+12-25 04:36:40.043 I/NodeBrowser( 3524): TIME stop http://localhost:34737/play
+12-25 04:36:41.221 I/NodeBrowser( 3524): STEP 17. Floating video
+12-25 04:37:00.260 I/NodeBrowser( 3524): STEP 17b. Going home and straight to another page never brings the old one back
+12-25 04:37:00.353 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:00.353 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:37:00.359 I/NodeBrowser( 3524): TIME start http://localhost:34737/
+12-25 04:37:00.985 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:37:01.015 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/
+12-25 04:37:01.263 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:01.263 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:01.267 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:37:01.827 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:01.837 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:37:02.236 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:02.237 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:02.253 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:37:02.724 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:02.752 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:37:03.001 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:03.001 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:03.008 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:37:03.374 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:03.388 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:37:03.806 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:03.806 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:03.806 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:37:04.233 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:04.244 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:37:04.640 I/NodeBrowser( 3524): STEP 18. Extensions
+12-25 04:37:13.695 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":13,"on":false,"allow":[]}
+12-25 04:37:14.030 I/NodeBrowser( 3524): SHIELD heard {"id":13,"type":"applied"}
+12-25 04:37:15.655 I/NodeBrowser( 3524): TIME first page after uBlock 1 ms
+12-25 04:37:15.665 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:37:17.870 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:17.919 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:37:24.446 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":14,"on":true,"allow":[]}
+12-25 04:37:24.453 I/NodeBrowser( 3524): SHIELD heard {"id":14,"type":"applied"}
+12-25 04:37:25.588 I/NodeBrowser( 3524): STEP 19. Fresh filters and YouTube
+12-25 04:37:25.593 I/NodeBrowser( 3524): TIME start https://m.youtube.com/watch?v=jNQXAC9IVRw
+12-25 04:37:25.957 I/NodeBrowser( 3524): TIME first paint https://m.youtube.com/watch?v=jNQXAC9IVRw
+12-25 04:37:27.613 I/NodeBrowser( 3524): SHIELD heard {"tab":10113,"type":"count","count":0}
+12-25 04:37:27.613 I/NodeBrowser( 3524): SHIELD heard {"tab":10141,"type":"count","count":0}
+12-25 04:37:27.623 I/NodeBrowser( 3524): SHIELD heard {"tab":10147,"type":"count","count":0}
+12-25 04:37:27.624 I/NodeBrowser( 3524): SHIELD heard {"tab":10153,"type":"count","count":0}
+12-25 04:37:27.624 I/NodeBrowser( 3524): SHIELD heard {"tab":10159,"type":"count","count":0}
+12-25 04:37:27.625 I/NodeBrowser( 3524): SHIELD heard {"tab":10167,"type":"count","count":0}
+12-25 04:37:27.625 I/NodeBrowser( 3524): SHIELD heard {"tab":10173,"type":"count","count":2}
+12-25 04:37:29.321 I/NodeBrowser( 3524): TIME stop https://m.youtube.com/watch?v=jNQXAC9IVRw
+12-25 04:37:29.660 I/NodeBrowser( 3524): SHIELD heard {"tab":10173,"type":"count","count":4}
+12-25 04:37:30.989 I/NodeBrowser( 3524): SHIELD heard {"tab":10173,"type":"count","count":5}
+12-25 04:37:36.162 I/NodeBrowser( 3524): SHIELD heard {"tab":10173,"type":"count","count":6}
+12-25 04:37:46.023 I/NodeBrowser( 3524): STEP 20. Profiles keep everything apart
+12-25 04:37:46.276 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:46.277 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who?main
+12-25 04:37:46.285 I/NodeBrowser( 3524): TIME start http://localhost:34737/who?main
+12-25 04:37:46.440 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who?main
+12-25 04:37:46.453 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who?main
+12-25 04:37:52.539 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:52.541 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:37:52.543 I/NodeBrowser( 3524): TIME start http://localhost:34737/who
+12-25 04:37:53.172 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:37:53.187 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who
+12-25 04:37:53.353 I/NodeBrowser( 3524): TIME start http://localhost:34737/who?work
+12-25 04:37:53.392 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who?work
+12-25 04:37:53.408 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who?work
+12-25 04:37:55.489 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:55.489 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who?main
+12-25 04:37:55.490 I/NodeBrowser( 3524): TIME start http://localhost:34737/who?main
+12-25 04:37:57.142 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:57.143 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:57.281 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:37:57.759 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:37:57.773 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:37:58.685 I/NodeBrowser( 3524): TIME start http://localhost:34737/who
+12-25 04:37:58.760 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:37:58.807 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who
+12-25 04:37:59.004 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:37:59.005 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:37:59.049 I/NodeBrowser( 3524): TIME start http://localhost:34737/who
+12-25 04:37:59.133 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:37:59.133 I/NodeBrowser( 3524): TIME start http://localhost:34737/who
+12-25 04:37:59.342 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:37:59.343 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who
+12-25 04:38:00.112 I/NodeBrowser( 3524): STEP 21. Notes
+12-25 04:38:14.519 I/NodeBrowser( 3524): UNDO look 1: seen true, message Note deleted, took 64 ms
+12-25 04:38:14.778 I/NodeBrowser( 3524): UNDO look 2: seen true, message Note deleted, took 9 ms
+12-25 04:38:15.037 I/NodeBrowser( 3524): UNDO look 3: seen true, message Note deleted, took 9 ms
+12-25 04:38:15.619 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:38:15.794 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:38:15.841 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:38:19.880 I/NodeBrowser( 3524): STEP 22. Workspaces
+12-25 04:38:20.145 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:20.145 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:38:20.145 I/NodeBrowser( 3524): TIME start http://localhost:34737/
+12-25 04:38:20.293 I/NodeBrowser( 3524): TIME stop http://localhost:34737/
+12-25 04:38:20.294 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/
+12-25 04:38:20.493 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:20.493 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:38:20.502 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:38:20.599 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:38:20.600 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:38:20.886 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:20.887 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:38:20.892 I/NodeBrowser( 3524): TIME start http://localhost:34737/who
+12-25 04:38:21.010 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:38:21.010 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who
+12-25 04:38:27.998 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:27.998 I/NodeBrowser( 3524): TIME stop http://localhost:34737/play
+12-25 04:38:28.003 I/NodeBrowser( 3524): TIME start http://localhost:34737/play
+12-25 04:38:28.207 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/play
+12-25 04:38:29.005 I/NodeBrowser( 3524): TIME stop http://localhost:34737/play
+12-25 04:38:29.881 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:29.881 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:38:29.888 I/NodeBrowser( 3524): TIME start http://localhost:34737/who
+12-25 04:38:30.274 I/NodeBrowser( 3524): TIME stop http://localhost:34737/who
+12-25 04:38:30.275 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/who
+12-25 04:38:31.075 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:31.075 I/NodeBrowser( 3524): TIME stop http://localhost:34737/play
+12-25 04:38:31.095 I/NodeBrowser( 3524): TIME start http://localhost:34737/play
+12-25 04:38:32.575 I/NodeBrowser( 3524): STEP 23. Data from version 0.3 survives the update
+12-25 04:38:33.406 I/NodeBrowser( 3524): STEP 24. Lock
+12-25 04:38:56.363 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:38:56.364 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:38:56.413 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:38:56.775 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:38:56.817 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:39:11.417 I/NodeBrowser( 3524): TIME start http://localhost:34737/login
+12-25 04:39:11.490 I/NodeBrowser( 3524): TIME stop http://localhost:34737/login
+12-25 04:39:11.533 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/login
+12-25 04:39:32.704 I/NodeBrowser( 3524): TIME start http://localhost:34737/login
+12-25 04:39:32.861 I/NodeBrowser( 3524): TIME stop http://localhost:34737/login
+12-25 04:39:32.868 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/login
+12-25 04:39:35.481 I/NodeBrowser( 3524): OLD FAULT put back: keyboard open false
+12-25 04:39:35.515 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:39:35.600 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:39:35.601 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:39:36.134 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:39:36.165 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:39:36.172 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:39:38.842 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:39:38.844 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:39:39.005 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:39:39.506 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:39:39.519 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:40:00.443 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:40:00.444 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:00.487 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:40:01.073 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:01.085 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:40:02.199 I/NodeBrowser( 3524): STEP 25. Passcode for a profile
+12-25 04:40:02.391 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:40:02.394 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:02.398 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:40:02.754 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:02.771 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:40:13.686 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:40:13.686 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:13.686 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:40:14.102 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:14.203 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:40:19.188 I/NodeBrowser( 3524): PASSCODE checked in 1410 ms
+12-25 04:40:23.844 I/NodeBrowser( 3524): PASSCODE checked in 1377 ms
+12-25 04:40:29.120 I/NodeBrowser( 3524): PASSCODE checked in 1276 ms
+12-25 04:40:34.518 I/NodeBrowser( 3524): PASSCODE checked in 1223 ms
+12-25 04:40:38.154 I/NodeBrowser( 3524): PASSCODE checked in 1174 ms
+12-25 04:40:41.887 I/NodeBrowser( 3524): PASSCODE checked in 1164 ms
+12-25 04:40:45.841 I/NodeBrowser( 3524): PASSCODE checked in 1202 ms
+12-25 04:40:49.700 I/NodeBrowser( 3524): PASSCODE checked in 1178 ms
+12-25 04:40:57.586 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:40:57.587 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:57.587 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:40:58.327 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:40:58.335 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:40:58.607 I/NodeBrowser( 3524): STEP 26. Bookmarks file
+12-25 04:41:16.434 I/NodeBrowser( 3524): STEP 27. QR scanner
+12-25 04:41:18.764 D/CameraX ( 3524): QuirkSettings from app metadata: null
+12-25 04:41:18.765 D/CameraX ( 3524): QuirkSettings by default: QuirkSettings{enabledWhenDeviceHasQuirk=true, forceEnabledQuirks=[], forceDisabledQuirks=[]}
+12-25 04:41:18.794 D/CXCP    ( 3524): Camera2DeviceCache: Expected minimum camera count = 2
+12-25 04:41:18.809 I/CameraManagerGlobal( 3524): Connecting to camera service
+12-25 04:41:19.269 D/Preview ( 3524): onSuggestedStreamSpecUpdated: primaryStreamSpec = StreamSpec{resolution=1024x768, originalConfiguredResolution=1024x768, dynamicRange=DynamicRange@5923cbb{encoding=SDR, bitDepth=8}, sessionType=0, expectedFrameRateRange=[0, 0], implementationOptions=androidx.cam
+12-25 04:41:19.283 D/ImageAnalysis( 3524): onSuggestedStreamSpecUpdated: primaryStreamSpec = StreamSpec{resolution=1856x1392, originalConfiguredResolution=1856x1392, dynamicRange=DynamicRange@5923cbb{encoding=SDR, bitDepth=8}, sessionType=0, expectedFrameRateRange=[0, 0], implementationOptions=andro
+12-25 04:41:19.310 D/PreviewView( 3524): Surface requested by Preview.
+12-25 04:41:19.314 D/PreviewView( 3524): Preview transformation info updated. TransformationInfo{getCropRect=Rect(0, 0 - 1024, 768), getRotationDegrees=90, getTargetRotation=-1, hasCameraTransform=true, getSensorToBufferTransform=Matrix{[0.55172414, 0.0, -0.0][0.0, 0.55172414, -0.0][0.0, 0.0, 1.0]},
+12-25 04:41:19.323 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-1) (CameraId-0) camera status changed: CameraAvailable(camera=CameraId-0)
+12-25 04:41:19.324 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-1): Not restarting. Controller state = androidx.camera.camera2.pipe.CameraController$ControllerState$STOPPED@367fa8b, last camera error = null, camera availability = CameraAvailable(camera=CameraId-0), last camera priorities c
+12-25 04:41:19.329 D/CXCP    ( 3524): PruningProcessingQueue: Pruning [RequestOpen(virtualCamera=VirtualCamera-1, sharedCameraIds=[], graphListener=GraphProcessor(cameraGraph: CameraGraph-1), isPrewarm=false, isForegroundObserver=androidx.camera.camera2.pipe.compat.Camera2CameraController$$ExternalS
+12-25 04:41:19.330 D/CXCP    ( 3524): PruningProcessingQueue: Processing RequestOpen(virtualCamera=VirtualCamera-1, sharedCameraIds=[], graphListener=GraphProcessor(cameraGraph: CameraGraph-1), isPrewarm=false, isForegroundObserver=androidx.camera.camera2.pipe.compat.Camera2CameraController$$Externa
+12-25 04:41:19.330 I/CXCP    ( 3524): PruningCamera2DeviceManager#processRequestOpen(CameraId-0)
+12-25 04:41:19.340 D/CXCP    ( 3524): Started Camera2CameraController(CameraGraph-1)
+12-25 04:41:19.344 W/System.err(  534): 	at com.android.server.camera.CameraServiceProxy$2.isCameraDisabled(CameraServiceProxy.java:622)
+12-25 04:41:19.344 W/System.err(  534): 	at android.hardware.ICameraServiceProxy$Stub.onTransact(ICameraServiceProxy.java:174)
+12-25 04:41:19.344 I/CameraService(  458): CameraService::connect call (PID 3524 "com.nodedev.browser", camera ID 0) and Camera API version 2
+12-25 04:41:19.346 I/Camera2ClientBase(  458): Camera 0: Opened. Client: com.nodedev.browser (PID 3524, UID 10142)
+12-25 04:41:19.346 I/CameraService(  458): makeClient: Camera2 API, override to portrait 0
+12-25 04:41:19.377 D/CXCP    ( 3524): UseCaseCameraRequestControlImpl#updateCamera2ConfigAsync
+12-25 04:41:19.384 D/CXCP    ( 3524): UseCaseCameraRequestControlImpl#updateCamera2ConfigAsync
+12-25 04:41:19.393 I/CameraService(  458): onTorchStatusChangedLocked: Torch status changed for cameraId=0, newStatus=0
+12-25 04:41:19.468 V/CameraService_proxy(  534): The activity is N or above and claims to support resizeable-activity. Crop-rotate-scale is disabled.
+12-25 04:41:19.475 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-1) (CameraId-0) camera status changed: CameraUnavailable(camera=CameraId-0)
+12-25 04:41:19.476 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-1): Not restarting. Controller state = androidx.camera.camera2.pipe.CameraController$ControllerState$STARTED@a535262, last camera error = null, camera availability = CameraUnavailable(camera=CameraId-0), last camera priorities
+12-25 04:41:19.525 D/CXCP    ( 3524): GraphRequestProcessor-1 submitting Camera2CaptureSequence-1
+12-25 04:41:19.527 D/CXCP    ( 3524): GraphRequestProcessor-1 submitted Camera2CaptureSequence-1
+12-25 04:41:19.625 I/NodeBrowser( 3524): CAMERA picture 1: 1856x1392, light from 35 to 251
+12-25 04:41:25.168 I/NodeBrowser( 3524): CAMERA looked at 19, spread 236
+12-25 04:41:25.614 D/CXCP    ( 3524): Closed Camera2CameraController(CameraGraph-1)
+12-25 04:41:25.670 D/CXCP    ( 3524): Camera2CaptureSequenceProcessor-1#stopRepeating
+12-25 04:41:25.677 D/CXCP    ( 3524): Camera2CaptureSequenceProcessor-1#abortCaptures
+12-25 04:41:25.909 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-1) is closed
+12-25 04:41:25.910 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-1) finalized
+12-25 04:41:26.400 D/Preview ( 3524): onSuggestedStreamSpecUpdated: primaryStreamSpec = StreamSpec{resolution=1024x768, originalConfiguredResolution=1024x768, dynamicRange=DynamicRange@5923cbb{encoding=SDR, bitDepth=8}, sessionType=0, expectedFrameRateRange=[0, 0], implementationOptions=androidx.cam
+12-25 04:41:26.414 D/ImageAnalysis( 3524): onSuggestedStreamSpecUpdated: primaryStreamSpec = StreamSpec{resolution=1856x1392, originalConfiguredResolution=1856x1392, dynamicRange=DynamicRange@5923cbb{encoding=SDR, bitDepth=8}, sessionType=0, expectedFrameRateRange=[0, 0], implementationOptions=andro
+12-25 04:41:26.435 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-2) (CameraId-0) camera status changed: CameraUnavailable(camera=CameraId-0)
+12-25 04:41:26.443 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-2): Not restarting. Controller state = androidx.camera.camera2.pipe.CameraController$ControllerState$STOPPED@367fa8b, last camera error = null, camera availability = CameraUnavailable(camera=CameraId-0), last camera priorities
+12-25 04:41:26.443 D/CXCP    ( 3524): Started Camera2CameraController(CameraGraph-2)
+12-25 04:41:26.444 D/CXCP    ( 3524): PruningProcessingQueue: Pruning [RequestOpen(virtualCamera=VirtualCamera-2, sharedCameraIds=[], graphListener=GraphProcessor(cameraGraph: CameraGraph-2), isPrewarm=false, isForegroundObserver=androidx.camera.camera2.pipe.compat.Camera2CameraController$$ExternalS
+12-25 04:41:26.445 D/CXCP    ( 3524): PruningProcessingQueue: Processing RequestOpen(virtualCamera=VirtualCamera-2, sharedCameraIds=[], graphListener=GraphProcessor(cameraGraph: CameraGraph-2), isPrewarm=false, isForegroundObserver=androidx.camera.camera2.pipe.compat.Camera2CameraController$$Externa
+12-25 04:41:26.445 I/CXCP    ( 3524): PruningCamera2DeviceManager#processRequestOpen(CameraId-0)
+12-25 04:41:26.465 D/CXCP    ( 3524): UseCaseCameraRequestControlImpl#updateCamera2ConfigAsync
+12-25 04:41:26.481 D/CXCP    ( 3524): UseCaseCameraRequestControlImpl#updateCamera2ConfigAsync
+12-25 04:41:26.525 I/NodeBrowser( 3524): TIME start about:blank
+12-25 04:41:26.526 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:41:26.530 I/NodeBrowser( 3524): TIME start http://localhost:34737/two
+12-25 04:41:26.530 D/PreviewView( 3524): Surface requested by Preview.
+12-25 04:41:26.555 D/PreviewView( 3524): Preview transformation info updated. TransformationInfo{getCropRect=Rect(0, 0 - 1024, 768), getRotationDegrees=90, getTargetRotation=-1, hasCameraTransform=true, getSensorToBufferTransform=Matrix{[0.55172414, 0.0, -0.0][0.0, 0.55172414, -0.0][0.0, 0.0, 1.0]},
+12-25 04:41:26.619 D/CXCP    ( 3524): Closed Camera2CameraController(CameraGraph-2)
+12-25 04:41:26.652 D/CXCP    ( 3524): Camera2CaptureSequenceProcessor-2#stopRepeating
+12-25 04:41:26.653 D/CXCP    ( 3524): Camera2CaptureSequenceProcessor-2#abortCaptures
+12-25 04:41:26.661 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-2) is closed
+12-25 04:41:26.661 D/CXCP    ( 3524): Camera2CameraController(CameraGraph-2) finalized
+12-25 04:41:27.138 I/NodeBrowser( 3524): TIME stop http://localhost:34737/two
+12-25 04:41:27.152 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/two
+12-25 04:41:27.456 I/NodeBrowser( 3524): STEP 28. Proof: without the fix, that page stops itself
+12-25 04:41:27.509 I/NodeBrowser( 3524): SHIELD disconnected, current true
+12-25 04:41:27.663 I/CXCP    ( 3524): PruningCamera2DeviceManager#processRequestClose(CameraId-0)
+12-25 04:41:27.666 D/Camera2ClientBase(  458): Camera 0: start to disconnect
+12-25 04:41:27.666 D/Camera2ClientBase(  458): Camera 0: serializationLock acquired
+12-25 04:41:27.666 D/Camera2ClientBase(  458): Camera 0: Shutting down
+12-25 04:41:27.666 D/Camera2ClientBase(  458): Camera 0: start to cacheDump
+12-25 04:41:27.778 I/CameraService(  458): onTorchStatusChangedLocked: Torch status changed for cameraId=0, newStatus=1
+12-25 04:41:27.780 I/CameraService(  458): disconnect: Disconnected client for camera 0 for PID 3524
+12-25 04:41:29.501 I/NodeBrowser( 3524): TIME start http://localhost:34737/tube
+12-25 04:41:29.553 I/NodeBrowser( 3524): TIME first paint http://localhost:34737/tube
+12-25 04:41:30.325 I/NodeBrowser( 3524): TIME stop http://localhost:34737/tube
+12-25 04:41:46.788 I/NodeBrowser( 3524): WITHOUT THE FIX screen off 12 s: 3 to 6, tube 6 look
+12-25 04:41:46.851 I/NodeBrowser( 3524): SHIELD connected
+12-25 04:41:46.851 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":15,"on":true,"allow":[]}
+12-25 04:41:46.862 I/NodeBrowser( 3524): SHIELD heard {"id":15,"type":"applied"}
+12-25 04:41:46.918 I/NodeBrowser( 3524): SHIELD heard {"source":"updated","type":"ready"}
+12-25 04:41:46.919 I/NodeBrowser( 3524): SHIELD send {"type":"settings","id":16,"on":true,"allow":[]}
+12-25 04:41:46.930 I/NodeBrowser( 3524): SHIELD heard {"id":16,"type":"applied"}
+12-25 04:41:50.424 I/ActivityManager(  534): Killing 3648:com.nodedev.browser:gpu_disable_art_image_/u0a142 (adj 905): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.424 I/ActivityManager(  534): Killing 7524:com.nodedev.browser:media/u0a142 (adj 915): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.425 I/ActivityManager(  534): Killing 3524:com.nodedev.browser/u0a142 (adj 0): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.428 I/ActivityManager(  534): Killing 4544:com.nodedev.browser:utility_disable_art_image_/u0a142 (adj 0): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.429 I/ActivityManager(  534): Killing 3666:com.nodedev.browser:sandboxed_tab_disable_art_image_26/u0a142 (adj 0): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.430 I/ActivityManager(  534): Killing 7389:com.nodedev.browser:sandboxed_tab_disable_art_image_34/u0a142 (adj 0): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.430 I/ActivityManager(  534): Killing 3563:com.nodedev.browser:crashhelper_disable_art_image_/u0a142 (adj 0): stop com.nodedev.browser due to finished inst
+12-25 04:41:50.575 D/Camera2ClientBase(  458): Camera 0: start to disconnect
+12-25 04:41:50.575 D/Camera2ClientBase(  458): Camera 0: serializationLock acquired
+12-25 04:41:50.575 D/Camera2ClientBase(  458): Camera 0: Shutting down
+12-25 04:41:50.575 I/Camera2ClientBase(  458): ~Camera2ClientBase: Client object's dtor for Camera Id 0 completed. Client was: com.nodedev.browser (PID 3524, UID 10142)
+12-25 04:41:53.199 I/NodeBrowser( 7610): SHIELD connected
+12-25 04:41:53.199 I/NodeBrowser( 7610): SHIELD send {"type":"settings","id":1,"on":true,"allow":[]}
+12-25 04:41:53.203 I/NodeBrowser( 7610): SHIELD heard {"id":1,"type":"applied"}
+12-25 04:41:53.708 I/NodeBrowser( 7610): TIME start about:blank
+12-25 04:41:53.708 I/NodeBrowser( 7610): TIME stop http://localhost:34737/tube
+12-25 04:41:53.708 I/NodeBrowser( 7610): SHIELD heard {"source":"updated","type":"ready"}
+12-25 04:41:53.709 I/NodeBrowser( 7610): SHIELD send {"type":"settings","id":2,"on":true,"allow":[]}
+12-25 04:41:53.711 I/NodeBrowser( 7610): SHIELD heard {"id":2,"type":"applied"}
+12-25 04:41:53.748 I/NodeBrowser( 7610): TIME start http://localhost:34737/tube
+12-25 04:41:55.034 I/NodeBrowser( 7610): TIME stop http://localhost:34737/tube
+12-25 04:41:55.675 I/init    (    0): Sending signal 9 to service 'vendor.drm-clearkey-service' (pid 7781) process group...
+12-25 04:42:11.143 I/NodeBrowser( 7610): TIME first paint http://localhost:34737/tube
