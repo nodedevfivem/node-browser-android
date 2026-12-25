@@ -344,12 +344,13 @@ class WalkThrough {
             app.startActivity(open); pause(1500)
         }
 
-        fun count() = ui { Browser.current!!.title }.split(' ').getOrNull(1)?.toIntOrNull() ?: -1
+        fun ticks() = Browser.current!!.title.split(' ').getOrNull(1)?.toIntOrNull() ?: -1 // on the app's own thread
+        fun count() = ui { ticks() }
         fun screenOff(seconds: Long) { device.sleep(); pause(seconds * 1000); device.wakeUp(); pause(700); device.executeShellCommand("wm dismiss-keyguard"); pause(1200) }
         step("16b. Websites that stop their own video keep playing") {
             for (where in listOf("tube", "framed")) {
                 visitNow("http://$site/$where"); pause(1200); tap("Play it")
-                until("$where plays") { MediaHub.playing && count() > 2 }
+                until("$where plays") { MediaHub.playing && ticks() > 2 }
                 device.pressHome(); pause(2000); val a = count(); pause(6000); val b = count()
                 assertTrue("$where: stopped after Home ($a, $b, ${ui { Browser.current!!.title }})", b > a + 3 && ui { MediaHub.playing })
                 app.startActivity(open); pause(1500)
@@ -635,7 +636,7 @@ class WalkThrough {
         step("28. Proof: without the fix, that page stops itself") {
             val app28 = org.mozilla.geckoview.WebExtensionController.EnableSource.APP
             ui { Browser.runtime!!.webExtensionController.disable(Shield.ext!!, app28) }; pause(2000)
-            visitNow("http://$site/tube"); pause(1000); tap("Play it"); until("plays") { MediaHub.playing && count() > 2 }
+            visitNow("http://$site/tube"); pause(1000); tap("Play it"); until("plays") { MediaHub.playing && ticks() > 2 }
             val a = count(); screenOff(12); val b = count()
             android.util.Log.i("NodeBrowser", "WITHOUT THE FIX screen off 12 s: $a to $b, ${ui { Browser.current!!.title }}")
             ui { Browser.runtime!!.webExtensionController.enable(Shield.ext!!, app28) }; pause(2500)
